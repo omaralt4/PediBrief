@@ -156,7 +156,39 @@ async function extractTextFromFile(file: File): Promise<string> {
   });
 }
 
+/** JSON.parse, then a second try after fixing the slips models make most: trailing commas and smart quotes around keys */
+function parseLenientJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (first) {
+    const repaired = text
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/[“”](\w+)[“”]\s*:/g, "\"$1\":");
+    try {
+      return JSON.parse(repaired);
+    } catch {
+      throw first;
+    }
+  }
+}
+
+/** Summarises a note, retrying once if the model returns JSON that can't be read */
 export async function processDischargeSummary(
+  dischargeText: string,
+  file?: File
+): Promise<PediatricSummary & { extractedTranscript?: string }> {
+  try {
+    return await processDischargeSummaryOnce(dischargeText, file);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Failed to parse JSON")) {
+      console.warn("Model returned unreadable JSON; retrying once");
+      return processDischargeSummaryOnce(dischargeText, file);
+    }
+    throw error;
+  }
+}
+
+async function processDischargeSummaryOnce(
   dischargeText: string,
   file?: File
 ): Promise<PediatricSummary & { extractedTranscript?: string }> {
@@ -206,7 +238,8 @@ Output the JSON object now:`;
             topK: 40,
             topP: 0.95,
             maxOutputTokens: 16384, // Room for the JSON plus a source quote per line
-            // Note: responseMimeType removed - parsing JSON from text response instead
+            // JSON mode: the lite models sometimes leave trailing commas without it
+            responseMimeType: "application/json",
           },
         }),
       }
@@ -332,7 +365,7 @@ Output the JSON object now:`;
     // Parse the JSON
     let parsed: GeminiSummaryResponse;
     try {
-      parsed = JSON.parse(jsonText) as GeminiSummaryResponse;
+      parsed = parseLenientJson(jsonText) as GeminiSummaryResponse;
     } catch (parseError) {
       console.error("JSON parse error:", parseError);
       console.error("Full JSON text:", jsonText);
