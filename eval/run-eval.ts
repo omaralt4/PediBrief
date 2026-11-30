@@ -13,7 +13,7 @@ import { fleschKincaidGrade } from "../src/lib/readability.ts";
 const env = readFileSync(new URL("../.env", import.meta.url), "utf8").replace(/^﻿/, "");
 const KEY = env.match(/^VITE_GEMINI_API_KEY=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
 if (!KEY) throw new Error("VITE_GEMINI_API_KEY not found in .env");
-const MODEL = "gemini-3.8-flash"; // keep in step with src/services/gemini.ts
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"; // same default as src/services/gemini.ts
 const URL_ = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const notesDir = new URL("./notes/", import.meta.url);

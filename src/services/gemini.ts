@@ -10,8 +10,11 @@ if (!GEMINI_API_KEY) {
   throw new Error("VITE_GEMINI_API_KEY environment variable is not set. Please create a .env file with your API key.");
 }
 // Using Gemini 2.5 Flash - good balance of performance and cost
-// gemini-2.5-flash is closed to new projects; keys created after that must use a current model
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+// Model is a setting so it can be changed in Vercel without a code change.
+// Default: gemini-3.5-flash-lite. It answers in seconds and is rarely overloaded, but rewrites less thoroughly than
+// the full flash models. Set VITE_GEMINI_MODEL=gemini-3.8-flash for better rewrites when it isn't busy (it often 503s).
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 
 
