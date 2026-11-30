@@ -1,0 +1,130 @@
+{
+  "simpleExplanation": "Your 5-month-old child was admitted to hospital because they were having trouble breathing, had a runny nose, and were not eating or drinking as much as usual. They were diagnosed with bronchiolitis, which is a common chest infection caused by a virus called RSV. While in hospital, your child needed some oxygen to help with their breathing for a while. Their breathing has now improved, and they are taking more of their feeds. They did not need any antibiotics.",
+  "whatToDo": [
+    "Continue giving your child small, frequent feeds.",
+    "You can use saline nasal drops before feeds to help clear any snot from their nose."
+  ],
+  "whatNotToDo": [
+    "Avoid exposing your child to cigarette smoke."
+  ],
+  "redFlags": [
+    "Your child is working harder to breathe (you see their chest drawing in, nostrils flaring, or hear grunting sounds).",
+    "Your child stops breathing for short periods.",
+    "Any blue colour around your child's lips.",
+    "Your child is feeding less than half of what they normally would.",
+    "Your child has fewer than 4 wet nappies in 24 hours.",
+    "Your child is unusually sleepy or difficult to wake up."
+  ],
+  "medications": [
+    {
+      "name": "Saline nasal drops",
+      "dose": "",
+      "timing": "before feeds",
+      "notes": "May be used to help clear nasal secretions."
+    }
+  ],
+  "followUp": [
+    "See your local doctor (GP) in the next 24 to 48 hours to check your child's breathing and how they are feeding."
+  ],
+  "expectedCourse": "It is expected that your child's cough and noisy breathing may continue for up to 4 weeks.",
+  "quizQuestions": [
+    {
+      "id": "q1_breathing_redflag",
+      "question": "When should you take your 5-month-old child back to the emergency department regarding their breathing?",
+      "options": [
+        "If they are breathing a little faster than usual.",
+        "If you see their chest drawing in, nostrils flaring, or hear grunting sounds.",
+        "If they cough occasionally.",
+        "If they have noisy breathing."
+      ],
+      "correctOptionIndexes": [
+        1
+      ],
+      "category": "redFlag",
+      "explanation": "The discharge summary states to return to hospital if there is \"increased work of breathing (chest drawing in, nasal flaring, grunting)\". Noisy breathing and occasional coughing are expected and may last for up to 4 weeks.",
+      "weight": 100
+    },
+    {
+      "id": "q2_feeding_hydration_redflag",
+      "question": "Which of these signs means your 5-month-old child needs to return to the hospital?",
+      "options": [
+        "They are feeding 75% of their normal amount.",
+        "They have 5 wet nappies in 24 hours.",
+        "They are feeding less than half of their normal amount.",
+        "They are a little sleepy after a feed."
+      ],
+      "correctOptionIndexes": [
+        2
+      ],
+      "category": "redFlag",
+      "explanation": "The discharge summary advises to return to hospital if your child is \"feeding less than half of normal\" or has \"fewer than 4 wet nappies in 24 hours\". Feeding 75% of normal and having 5 wet nappies are good signs. Being a little sleepy after a feed is usually normal, but being \"unusually drowsy or difficult to wake\" is a red flag.",
+      "weight": 90
+    },
+    {
+      "id": "q3_followup",
+      "question": "When should your child see their local doctor (GP) after discharge?",
+      "options": [
+        "In one week.",
+        "Only if their breathing gets worse.",
+        "In the next 24 to 48 hours.",
+        "Before their next vaccination."
+      ],
+      "correctOptionIndexes": [
+        2
+      ],
+      "category": "followUp",
+      "explanation": "The discharge summary states \"GP review in 24-48 hours to check breathing and feeding.\"",
+      "weight": 80
+    },
+    {
+      "id": "q4_whatnotodo",
+      "question": "What should you avoid exposing your child to after discharge?",
+      "options": [
+        "Other children with colds.",
+        "Loud noises.",
+        "Cigarette smoke.",
+        "Bright lights."
+      ],
+      "correctOptionIndexes": [
+        2
+      ],
+      "category": "care",
+      "explanation": "The discharge summary advises to \"Avoid exposure to cigarette smoke.\"",
+      "weight": 70
+    }
+  ],
+  "sources": {
+    "simpleExplanation": [
+      "5-month-old male admitted with bronchiolitis (RSV positive) on day 3 of illness.",
+      "Presented with increased work of breathing, coryza and reduced feeds (approximately 50% of usual).",
+      "Required low-flow nasal cannula oxygen for 36 hours for SpO2 below 92%.",
+      "Weaned to room air with saturations maintained above 94% for more than 12 hours, including during sleep.",
+      "Feeding improved to more than 75% of normal volumes prior to discharge.",
+      "No antibiotics were indicated."
+    ],
+    "whatToDo": [
+      "Continue small, frequent feeds.",
+      "Saline nasal drops may be used before feeds to help clear nasal secretions."
+    ],
+    "whatNotToDo": [
+      "Avoid exposure to cigarette smoke."
+    ],
+    "redFlags": [
+      "Return to hospital if: increased work of breathing (chest drawing in, nasal flaring, grunting)",
+      "pauses in breathing",
+      "any blue colour around the lips",
+      "feeding less than half of normal",
+      "fewer than 4 wet nappies in 24 hours",
+      "unusually drowsy or difficult to wake."
+    ],
+    "medications": [
+      "Saline nasal drops may be used before feeds to help clear nasal secretions."
+    ],
+    "followUp": [
+      "GP review in 24-48 hours to check breathing and feeding."
+    ],
+    "expectedCourse": [
+      "Cough and noisy breathing may persist for up to 4 weeks; this is expected."
+    ]
+  }
+}

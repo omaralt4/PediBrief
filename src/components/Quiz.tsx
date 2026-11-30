@@ -1,14 +1,8 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { 
-  CheckCircle, 
-  XCircle, 
-  ChevronRight, 
-  Trophy,
-  AlertTriangle
-} from "lucide-react";
+import { Check, CheckCircle, XCircle, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import type { PediatricSummary } from "./SummaryDisplay";
+import { gradeQuizAnswer } from "@/services/gemini";
 
 interface QuizAnswer {
   questionId: string;
@@ -39,6 +33,12 @@ export function Quiz({ summary, onComplete }: QuizProps) {
   const [selectedIndexes, setSelectedIndexes] = useState<number[]>([]);
   const [showFeedback, setShowFeedback] = useState(false);
   const [lastScoreFraction, setLastScoreFraction] = useState(0);
+  // Own-words teach-back (not part of the score)
+  const hasOwnWordsStep = summary.redFlags.length > 0;
+  const [ownWords, setOwnWords] = useState("");
+  const [ownResult, setOwnResult] = useState<{ isCorrect: boolean; feedback: string } | null>(null);
+  const [ownWordsDone, setOwnWordsDone] = useState(false);
+  const [grading, setGrading] = useState(false);
 
   const currentQuestion = questions[currentIndex];
   const isComplete = currentIndex >= questions.length;
@@ -117,263 +117,339 @@ export function Quiz({ summary, onComplete }: QuizProps) {
     return Math.round((earnedWeight / totalWeight) * 100);
   };
 
-  // If there are no questions, short-circuit to completion with 100%
+  // No questions were generated for this note: skip straight to the download step.
+  // This runs in an effect so the parent isn't updated while this component renders.
+  // The export screen hides the score when there are no answers, so no score is invented.
+  useEffect(() => {
+    if (questions.length === 0) onComplete(100, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Number keys 1–9 toggle the matching answer, so a keyboard user can answer without tabbing through every option.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const n = Number(e.key);
+      const q = questions[currentIndex];
+      if (!q || showFeedback || !Number.isInteger(n) || n < 1 || n > q.options.length) return;
+      e.preventDefault();
+      toggleOption(n - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [currentIndex, showFeedback, questions]);
+
   if (questions.length === 0) {
-    onComplete(100, []);
     return null;
   }
 
-  if (isComplete) {
-    const score = calculateScore();
+  // Teach-back: after the multiple-choice questions, the parent says the emergency signs in their own words
+  if (isComplete && hasOwnWordsStep && !ownWordsDone) {
+    const checkOwnWords = async () => {
+      setGrading(true);
+      try {
+        const result = await gradeQuizAnswer(
+          "In your own words: what would make you take your child back to emergency?",
+          summary.redFlags.join("; "),
+          ownWords,
+          `${summary.simpleExplanation}\nGo back to emergency if: ${summary.redFlags.join("; ")}`
+        );
+        setOwnResult(result);
+      } finally {
+        setGrading(false);
+      }
+    };
     return (
-      <section className="py-12 bg-cream">
+      <section className="py-6 md:py-8">
         <div className="container px-4">
-          <div className="max-w-2xl mx-auto">
-            <Card variant="elevated" className="text-center">
-              <CardContent className="py-12">
-                <div className={`w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center ${
-                  score >= 70 ? 'bg-success/10' : 'bg-warning/10'
-                }`}>
-                  {score >= 70 ? (
-                    <Trophy className="w-10 h-10 text-success" />
-                  ) : (
-                    <AlertTriangle className="w-10 h-10 text-warning" />
-                  )}
+          <div className="max-w-3xl mx-auto paper px-5 py-6 sm:px-8 md:px-12 md:py-10">
+            <p className="text-sm font-semibold text-muted-foreground mb-2">Last one</p>
+            <label htmlFor="own-words" className="block text-2xl md:text-3xl font-bold text-foreground leading-tight mb-2">
+              In your own words: what would make you take your child back to <mark className="marker">emergency</mark>?
+            </label>
+            <p className="text-muted-foreground mb-5">
+              Type it the way you'd tell another carer. Saying it back is the best way to check it stuck.
+            </p>
+            <textarea
+              id="own-words"
+              value={ownWords}
+              onChange={(e) => {
+                setOwnWords(e.target.value);
+                setOwnResult(null);
+              }}
+              rows={4}
+              disabled={grading}
+              className="w-full rounded-lg border-2 border-input bg-background p-4 text-lg leading-relaxed text-foreground focus-visible:outline-none focus-visible:border-primary"
+              placeholder="If she…"
+            />
+            <div aria-live="polite">
+              {ownResult && (
+                <div className={`mt-4 p-4 rounded-lg border-l-4 bg-secondary ${ownResult.isCorrect ? "border-success" : "border-warning"}`}>
+                  <p className="font-semibold text-foreground mb-1">
+                    {ownResult.isCorrect ? "You've got the important signs." : "Some important signs are missing."}
+                  </p>
+                  <p className="text-foreground">{ownResult.feedback}</p>
                 </div>
-
-                <h2 className="text-3xl font-bold text-foreground mb-2">
-                  Your Score: {score}/100
-                </h2>
-                <p className={`text-lg mb-8 ${score >= 70 ? 'text-success' : 'text-warning'}`}>
-                  {score >= 70 
-                    ? "Great job! You understand the key care instructions."
-                    : "Review the summary again - some key points need attention."
-                  }
-                </p>
-
-                {/* Answer Summary */}
-                <div className="text-left space-y-4 mb-8">
-                  {answers.map((answer, index) => (
-                    <div
-                      key={answer.questionId}
-                      className={`p-4 rounded-xl border ${
-                        answer.scoreFraction >= 0.75
-                          ? "bg-success/5 border-success/20"
-                          : answer.scoreFraction > 0
-                          ? "bg-warning/5 border-warning/20"
-                          : "bg-coral-light border-accent/20"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        {answer.scoreFraction >= 0.75 ? (
-                          <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
-                        ) : answer.scoreFraction > 0 ? (
-                          <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
-                        ) : (
-                          <XCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                        )}
-                        <div>
-                          <p className="font-medium text-foreground mb-1">
-                            {questions[index]?.question}
-                          </p>
-                          <div className="text-sm text-muted-foreground space-y-1">
-                            <p>
-                              <span className="font-semibold">Your answer:</span>{" "}
-                              {answer.selectedOptionIndexes
-                                .map(
-                                  (i) =>
-                                    questions[index]?.options[i] ??
-                                    `Option ${i + 1}`
-                                )
-                                .join("; ") || "No options selected"}
-                            </p>
-                            <p>
-                              <span className="font-semibold">
-                                Correct answer(s):
-                              </span>{" "}
-                              {questions[index]?.correctOptionIndexes
-                                .map(
-                                  (i) =>
-                                    questions[index]?.options[i] ??
-                                    `Option ${i + 1}`
-                                )
-                                .join("; ")}
-                            </p>
-                            {questions[index]?.explanation && (
-                              <p className="italic">
-                                {questions[index]?.explanation}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <Button 
-                  variant="hero" 
-                  size="xl"
-                  onClick={() => onComplete(score, answers)}
-                >
-                  Continue to PDF Export
+              )}
+            </div>
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              {!ownResult ? (
+                <Button variant="hero" size="xl" onClick={checkOwnWords} disabled={grading || ownWords.trim().length < 10} className="sm:flex-1">
+                  {grading ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+                  {grading ? "Checking…" : "Check what I wrote"}
                 </Button>
-              </CardContent>
-            </Card>
+              ) : (
+                <Button variant="hero" size="xl" onClick={() => setOwnWordsDone(true)} className="sm:flex-1">
+                  See your results
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              )}
+              {!ownResult && (
+                <Button variant="ghost" size="xl" onClick={() => setOwnWordsDone(true)} disabled={grading}>
+                  Skip
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </section>
     );
   }
 
-  return (
-    <section className="py-12 bg-cream">
-      <div className="container px-4">
-        <div className="max-w-2xl mx-auto">
-          {/* Progress */}
-            <div className="mb-8">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium text-muted-foreground">
-                  Question {currentIndex + 1} of {questions.length}
-                </span>
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${
-                    currentQuestion?.category === "redFlag"
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-primary/10 text-primary"
-                  }`}
-                >
-                  {currentQuestion?.category === "redFlag"
-                    ? "⚠️ Safety Critical"
-                    : currentQuestion?.category === "medication"
-                    ? "💊 Medication"
-                    : currentQuestion?.category === "followUp"
-                    ? "📅 Follow-up"
-                    : "🏥 Care"}
-                </span>
-              </div>
-              <div className="h-2 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-primary transition-all duration-300 rounded-full"
-                  style={{
-                    width: `${(currentIndex / questions.length) * 100}%`,
-                  }}
-                />
-              </div>
-            </div>
+  if (isComplete) {
+    const score = calculateScore();
+    const passed = score >= 70;
+    return (
+      <section className="py-6 md:py-8">
+        <div className="container px-4">
+          <div className="max-w-3xl mx-auto paper px-5 py-6 sm:px-8 md:px-12 md:py-10">
+            <p className="text-sm font-semibold text-muted-foreground mb-2">Teach-back</p>
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-2 tabular-nums">
+              You scored <mark className="marker">{score} out of 100</mark>
+            </h2>
+            <p className={`text-lg mb-8 ${passed ? "text-success" : "text-warning"}`}>
+              {passed
+                ? "You've got the key care instructions."
+                : "Some important points didn't stick. Read the explanations below, then look over the care instructions again."}
+            </p>
 
-            <Card variant="elevated">
-              <CardHeader>
-                <CardTitle className="text-xl">
-                  {currentQuestion?.question}
-                </CardTitle>
-                <CardDescription>
-                  Select all answers that are correct based on the summary you
-                  received.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  {currentQuestion?.options.map((option, index) => {
-                    const isSelected = selectedIndexes.includes(index);
-                    const isCorrect =
-                      currentQuestion?.correctOptionIndexes.includes(
-                        index
-                      ) ?? false;
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => {
-                          if (!showFeedback) toggleOption(index);
-                        }}
-                        className={`w-full flex items-start gap-3 p-3 rounded-xl border text-left transition-colors ${
-                          showFeedback
-                            ? isCorrect
-                              ? "border-success bg-success/5"
-                              : isSelected
-                              ? "border-accent bg-coral-light/40"
-                              : "border-border bg-background"
-                            : isSelected
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-primary/60"
+            {ownResult && (
+              <div className={`mb-8 p-4 rounded-lg border-l-4 bg-secondary ${ownResult.isCorrect ? "border-success" : "border-warning"}`}>
+                <p className="text-sm font-semibold text-muted-foreground mb-1">In your own words</p>
+                <p className="text-foreground italic mb-2">"{ownWords.trim()}"</p>
+                <p className="text-foreground">{ownResult.feedback}</p>
+              </div>
+            )}
+
+            <h3 className="text-xl font-bold text-foreground mb-2">Your answers</h3>
+            <ol className="divide-y divide-border border-y border-border mb-8">
+              {answers.map((answer, index) => {
+                const q = questions[index];
+                const status =
+                  answer.scoreFraction >= 0.75 ? "right" : answer.scoreFraction > 0 ? "partly" : "wrong";
+                return (
+                  <li key={answer.questionId} className="py-5 flex items-start gap-3">
+                    {status === "right" ? (
+                      <CheckCircle className="w-5 h-5 text-success shrink-0 mt-1" aria-hidden="true" />
+                    ) : status === "partly" ? (
+                      <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-1" aria-hidden="true" />
+                    ) : (
+                      <XCircle className="w-5 h-5 text-destructive shrink-0 mt-1" aria-hidden="true" />
+                    )}
+                    <div className="min-w-0">
+                      <p
+                        className={`text-sm font-semibold mb-1 ${
+                          status === "right" ? "text-success" : status === "partly" ? "text-warning" : "text-destructive"
                         }`}
                       >
-                        <div
-                          className={`mt-1 w-5 h-5 rounded border flex items-center justify-center ${
-                            showFeedback
-                              ? isCorrect
-                                ? "bg-success border-success"
-                                : isSelected
-                                ? "bg-accent border-accent"
-                                : "border-muted-foreground"
-                              : isSelected
-                              ? "bg-primary border-primary"
-                              : "border-muted-foreground"
-                          }`}
-                        >
-                          {isSelected && (
-                            <CheckCircle className="w-4 h-4 text-primary-foreground" />
-                          )}
+                        {status === "right" ? "Right" : status === "partly" ? "Partly right" : "Not right"}
+                      </p>
+                      <p className="font-semibold text-foreground mb-2">{q?.question}</p>
+                      <dl className="text-foreground space-y-1">
+                        <div>
+                          <dt className="inline font-semibold">You chose: </dt>
+                          <dd className="inline">
+                            {answer.selectedOptionIndexes
+                              .map((i) => q?.options[i] ?? `Option ${i + 1}`)
+                              .join("; ") || "Nothing selected"}
+                          </dd>
                         </div>
-                        <span className="text-sm text-foreground">
-                          {option}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <div>
+                          <dt className="inline font-semibold">Correct: </dt>
+                          <dd className="inline">
+                            {q?.correctOptionIndexes.map((i) => q?.options[i] ?? `Option ${i + 1}`).join("; ")}
+                          </dd>
+                        </div>
+                      </dl>
+                      {q?.explanation && <p className="text-muted-foreground mt-2">{q.explanation}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
 
-                {showFeedback && (
-                  <div
-                    className={`mt-4 p-4 rounded-xl border ${
-                      lastScoreFraction >= 0.75
-                        ? "bg-success/10 border-success/30"
-                        : lastScoreFraction > 0
-                        ? "bg-warning/10 border-warning/30"
-                        : "bg-coral-light border-accent/30"
+            <Button variant="hero" size="xl" onClick={() => onComplete(score, answers)} className="w-full sm:w-auto">
+              Continue to download
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const isLast = currentIndex === questions.length - 1;
+  const categoryLabel =
+    currentQuestion?.category === "redFlag"
+      ? "Warning signs"
+      : currentQuestion?.category === "medication"
+      ? "Medicines"
+      : currentQuestion?.category === "followUp"
+      ? "Follow-up"
+      : "Care at home";
+
+  return (
+    <section className="py-6 md:py-8">
+      <div className="container px-4">
+        <div className="max-w-3xl mx-auto paper px-5 py-6 sm:px-8 md:px-12 md:py-10">
+          <div className="mb-8">
+            <div className="flex justify-between items-center gap-3 mb-2">
+              <span className="text-sm font-semibold text-muted-foreground tabular-nums">
+                Question {currentIndex + 1} of {questions.length}
+              </span>
+              <span
+                className={`text-sm font-semibold ${
+                  currentQuestion?.category === "redFlag" ? "text-destructive" : "text-primary"
+                }`}
+              >
+                {categoryLabel}
+              </span>
+            </div>
+            <div
+              className="h-2 bg-muted rounded-full overflow-hidden"
+              role="progressbar"
+              aria-label="Quiz progress"
+              aria-valuemin={0}
+              aria-valuemax={questions.length}
+              aria-valuenow={currentIndex}
+            >
+              <div
+                className="h-full bg-primary transition-[width] duration-300 rounded-full"
+                style={{ width: `${(currentIndex / questions.length) * 100}%` }}
+              />
+            </div>
+          </div>
+
+          <fieldset>
+            <legend className="text-2xl md:text-3xl font-bold text-foreground leading-tight mb-2">{currentQuestion?.question}</legend>
+            <p className="text-muted-foreground mb-6">
+              Choose every answer that's right for your child.
+              <span className="hidden md:inline"> You can also press the number keys.</span>
+            </p>
+
+            <div className="space-y-3">
+              {currentQuestion?.options.map((option, index) => {
+                const isSelected = selectedIndexes.includes(index);
+                const isCorrect = currentQuestion?.correctOptionIndexes.includes(index) ?? false;
+                const verdict = showFeedback ? (isCorrect ? "correct" : isSelected ? "wrong" : null) : null;
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-disabled={showFeedback}
+                    onClick={() => {
+                      if (!showFeedback) toggleOption(index);
+                    }}
+                    className={`w-full min-h-12 flex items-start gap-3 p-4 rounded-lg border-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                      verdict === "correct"
+                        ? "border-success bg-success/5"
+                        : verdict === "wrong"
+                        ? "border-destructive bg-coral-light"
+                        : showFeedback
+                        ? "border-border"
+                        : isSelected
+                        ? "border-primary bg-teal-light"
+                        : "border-border hover:border-primary/60 active:bg-secondary"
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      {lastScoreFraction >= 0.75 ? (
-                        <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
-                      ) : lastScoreFraction > 0 ? (
-                        <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
-                      ) : (
-                        <XCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center ${
+                        isSelected
+                          ? verdict === "wrong"
+                            ? "bg-destructive border-destructive"
+                            : verdict === "correct"
+                            ? "bg-success border-success"
+                            : "bg-primary border-primary"
+                          : "border-muted-foreground"
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 text-primary-foreground" strokeWidth={3} />}
+                    </span>
+                    <span className="flex-1 text-foreground">
+                      {option}
+                      {verdict && (
+                        <span
+                          className={`block text-sm font-semibold mt-1 ${
+                            verdict === "correct" ? "text-success" : "text-destructive"
+                          }`}
+                        >
+                          {verdict === "correct"
+                            ? isSelected
+                              ? "Right"
+                              : "Right answer, not chosen"
+                            : "Not right"}
+                        </span>
                       )}
-                      <div className="text-sm text-foreground space-y-1">
-                        <p className="font-semibold">
-                          {lastScoreFraction >= 0.75
-                            ? "Great job – you picked the key answers."
-                            : lastScoreFraction > 0
-                            ? "You picked some of the right answers, but missed a few important ones."
-                            : "Those selections were not the ones listed in your child's instructions."}
-                        </p>
-                        {currentQuestion?.explanation && (
-                          <p className="italic">
-                            {currentQuestion.explanation}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
+                    </span>
+                    {!showFeedback && (
+                      <kbd aria-hidden="true" className="key hidden md:inline-block self-center">
+                        {index + 1}
+                      </kbd>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    variant="hero"
-                    size="lg"
-                    className="flex-1"
-                    onClick={handleSubmitAnswer}
-                    disabled={!showFeedback && selectedIndexes.length === 0}
-                  >
-                    {showFeedback ? "Next Question" : "Submit Answer"}
-                    <ChevronRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+          <div aria-live="polite">
+            {showFeedback && (
+              <div
+                className={`mt-6 p-4 rounded-lg border-l-4 bg-secondary ${
+                  lastScoreFraction >= 0.75
+                    ? "border-success"
+                    : lastScoreFraction > 0
+                    ? "border-warning"
+                    : "border-destructive"
+                }`}
+              >
+                <p className="font-semibold text-foreground mb-1">
+                  {lastScoreFraction >= 0.75
+                    ? "You picked the key answers."
+                    : lastScoreFraction > 0
+                    ? "You got some of it, but missed something important."
+                    : "Those aren't what your child's instructions say."}
+                </p>
+                {currentQuestion?.explanation && <p className="text-foreground">{currentQuestion.explanation}</p>}
+              </div>
+            )}
+          </div>
+
+          <Button
+            variant="hero"
+            size="xl"
+            className="w-full mt-6"
+            onClick={handleSubmitAnswer}
+            disabled={!showFeedback && selectedIndexes.length === 0}
+          >
+            {showFeedback ? (isLast ? "See your results" : "Next question") : "Check answer"}
+            <ChevronRight aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </section>

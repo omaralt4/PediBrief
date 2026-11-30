@@ -9,15 +9,17 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
+    <main className="flex min-h-screen items-center bg-cream px-4">
+      <div className="max-w-lg mx-auto">
+        <h1 className="mb-3 text-3xl font-bold text-foreground">There's no page at this address</h1>
+        <p className="mb-6 text-lg text-muted-foreground">
+          The link may be mistyped or out of date. PediBrief lives on a single page.
+        </p>
+        <a href="/" className="text-lg font-semibold text-primary underline underline-offset-4">
+          Go to PediBrief
         </a>
       </div>
-    </div>
+    </main>
   );
 };
 

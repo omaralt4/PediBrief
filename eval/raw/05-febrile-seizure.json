@@ -1,0 +1,46 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child had a fit (seizure) at home that lasted about 2 minutes while she had a fever from a virus. She was back to her normal self within 30 minutes. The doctors said this was a simple febrile seizure, which is a fit caused by fever. She had no more fits while she was watched for 6 hours.",
+  "whatToDo": [
+    "If she has another fit, lay her on her side on a soft surface.",
+    "Time how long the fit lasts.",
+    "You can give paracetamol or ibuprofen to make her more comfortable, but they will not stop fits."
+  ],
+  "whatNotToDo": ["Do not put anything in her mouth during a fit."],
+  "redFlags": [
+    "Call an ambulance (000) if a fit lasts longer than 5 minutes.",
+    "Call an ambulance if she does not wake up properly after a fit.",
+    "Call an ambulance if she has trouble breathing.",
+    "Get her checked if she has a stiff neck.",
+    "Get her checked if she has a rash that does not fade when you press on it.",
+    "Get her checked if she keeps vomiting or is unusually drowsy."
+  ],
+  "medications": [],
+  "followUp": ["See your GP in 2-3 days, or sooner if you are worried."],
+  "expectedCourse": "Fits with fever are common and usually do not cause brain damage or epilepsy. About 1 in 3 children will have another fit with a future fever.",
+  "quizQuestions": [
+    { "id": "q1", "question": "When should you call an ambulance (000)?", "options": ["A fit lasts longer than 5 minutes", "She doesn't wake up properly after a fit", "She has a temperature", "She has trouble breathing"], "correctOptionIndexes": [0, 1, 3], "category": "redFlag", "explanation": "A fit longer than 5 minutes, not waking properly afterwards, and trouble breathing all mean calling 000. A temperature on its own is not listed.", "weight": 40 },
+    { "id": "q2", "question": "What should you do if she has another fit?", "options": ["Lay her on her side on a soft surface", "Put something in her mouth", "Time how long it lasts"], "correctOptionIndexes": [0, 2], "category": "care", "explanation": "Lay her on her side and time the fit. Never put anything in her mouth.", "weight": 30 },
+    { "id": "q3", "question": "Will paracetamol stop her having fits?", "options": ["Yes", "No, it may make her more comfortable but won't prevent fits"], "correctOptionIndexes": [1], "category": "medication", "explanation": "The note says paracetamol or ibuprofen may make her comfortable but does not prevent seizures.", "weight": 20 }
+  ],
+  "sources": {
+    "simpleExplanation": ["generalised tonic-clonic seizure lasting approximately 2 minutes at home", "Diagnosis: simple febrile seizure", "Observed for 6 hours without further seizures"],
+    "whatToDo": [
+      ["place her on her side on a soft surface"],
+      ["time the seizure"],
+      ["Giving paracetamol or ibuprofen may make her more comfortable but does not prevent seizures"]
+    ],
+    "whatNotToDo": [["do not put anything in her mouth"]],
+    "redFlags": [
+      ["Call an ambulance (000) if a seizure lasts longer than 5 minutes"],
+      ["if she does not wake up properly afterwards"],
+      ["if she has trouble breathing"],
+      ["if she has a stiff neck"],
+      ["a rash that does not fade when pressed"],
+      ["persistent vomiting, or is unusually drowsy"]
+    ],
+    "medications": [],
+    "followUp": [["Follow-up with GP in 2-3 days or sooner if concerned"]],
+    "expectedCourse": ["Febrile seizures are common and usually do not cause brain damage or epilepsy", "Around 1 in 3 children will have another febrile seizure with a future fever"]
+  }
+}

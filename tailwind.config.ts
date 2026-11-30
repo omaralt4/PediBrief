@@ -65,6 +65,8 @@ export default {
           light: "hsl(var(--coral-light))",
         },
         cream: "hsl(var(--cream))",
+        desk: "hsl(var(--desk))",
+        highlight: "hsl(var(--highlight))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

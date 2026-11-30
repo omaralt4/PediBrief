@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PediBrief pitch</title>
+<!-- Fonts: Nunito is PediBrief's brand face; IBM Plex Mono stands in for the hospital's typed note -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ===========================================
+   THEME
+   Change these to change the whole deck.
+   =========================================== */
+:root {
+  --desk: #EDE9DF;          /* the kitchen bench the sheet sits on */
+  --paper: #FFFFFF;
+  --photocopy: #FBFAF7;     /* the hospital's note */
+  --ink: #252C3A;
+  --muted: #5A6170;
+  --teal: #2F7C75;          /* PediBrief brand */
+  --teal-light: #E3F1EF;
+  --hl: #FFE066;            /* the highlighter: one stroke per slide */
+  --red: #B42424;           /* only for emergency signs */
+  --coral: #FDF0EC;
+  --stage-bg: #d9d4c8;
+  --slide-bg: var(--desk);
+  --font: 'Nunito', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE (from frontend-slides viewport-base.css, included in full)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE SLIDE
+   =========================================== */
+.slide { font-family: var(--font); color: var(--ink); }
+/* soft light falling on the desk */
+.slide::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 18% 8%, rgba(255,255,255,.55), transparent 42%), radial-gradient(circle at 88% 92%, rgba(0,0,0,.045), transparent 45%); }
+.folio { position: absolute; right: 96px; bottom: 56px; font-size: 22px; font-weight: 700; color: var(--muted); display: flex; gap: 14px; align-items: center; }
+.folio img { height: 30px; }
+
+/* ===========================================
+   PAPER: sheets, photocopies, screenshots
+   =========================================== */
+.paper { background: var(--paper); border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 30px 60px -22px rgba(37,44,58,.35); }
+.photocopy { background: var(--photocopy); border-radius: 3px; box-shadow: 0 20px 40px -18px rgba(37,44,58,.35); font-family: var(--mono); color: #666B7A; }
+.label { font-family: var(--font); font-weight: 800; font-size: 22px; color: var(--muted); margin-bottom: 14px; }
+.label.teal { color: var(--teal); }
+.shot { display: block; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 34px 64px -24px rgba(37,44,58,.45); background: #fff; }
+.tilt-l { transform: rotate(-1.2deg); } .tilt-r { transform: rotate(1.4deg); }
+
+/* ===========================================
+   TYPE
+   =========================================== */
+.kicker { font-size: 28px; font-weight: 800; color: var(--teal); margin-bottom: 22px; }
+.h1 { font-weight: 900; font-size: 120px; line-height: 1.0; letter-spacing: -2px; }
+.h2 { font-weight: 800; font-size: 84px; line-height: 1.04; letter-spacing: -1.2px; }
+.h3 { font-weight: 800; font-size: 44px; line-height: 1.15; }
+.body { font-size: 34px; line-height: 1.42; color: var(--muted); }
+.body b { color: var(--ink); }
+.small { font-size: 24px; line-height: 1.45; color: var(--muted); }
+
+/* The signature: a highlighter stroke that draws itself once the slide is shown */
+.marker { background-image: linear-gradient(100deg, rgba(255,224,102,.85), var(--hl) 6%, var(--hl) 94%, rgba(255,224,102,.8));
+  background-repeat: no-repeat; background-size: 0% 62%; background-position: 0 85%; padding: 0 .16em; margin: 0 -.07em;
+  border-radius: .15em .45em .2em .5em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition: background-size .9s cubic-bezier(.3,.7,.3,1) .65s; }
+.slide.visible .marker { background-size: 100% 62%; }
+.marker.static { background-size: 100% 62%; transition: none; }
+
+/* Emergency strip: the only red in the deck */
+.strip { background: var(--coral); border-top: 3px dashed rgba(180,36,36,.5); border-bottom: 3px dashed rgba(180,36,36,.5); border-left: 12px solid var(--red); position: relative; }
+.strip .cut { position: absolute; top: -18px; left: 48px; background: var(--paper); padding: 0 14px 0 4px; font-size: 20px; font-weight: 800; color: var(--red); }
+.strip .red { color: var(--red); font-weight: 800; }
+
+/* ===========================================
+   REVEAL ANIMATION (on .visible)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .d1 { transition-delay: .12s } .slide.visible .d2 { transition-delay: .24s } .slide.visible .d3 { transition-delay: .36s } .slide.visible .d4 { transition-delay: .48s } .slide.visible .d5 { transition-delay: .6s }
+/* tilted things keep their tilt while revealing */
+.reveal.tilt-l { transform: rotate(-1.2deg) translateY(28px); } .slide.visible .reveal.tilt-l { transform: rotate(-1.2deg); }
+.reveal.tilt-r { transform: rotate(1.4deg) translateY(28px); } .slide.visible .reveal.tilt-r { transform: rotate(1.4deg); }
+
+/* ===========================================
+   SLIDE 1: TITLE (the chosen preview)
+   =========================================== */
+.s-title .sheet { position: absolute; left: 150px; top: 96px; width: 1248px; height: 830px; /* 1080 content + padding, as in the preview */ padding: 72px 84px; transform: rotate(-1.2deg); }
+.s-title .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--ink); padding-bottom: 22px; }
+.s-title .brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 38px; color: var(--teal); }
+.s-title .brand img { height: 64px; }
+.s-title .h1 { font-size: 118px; margin-top: 64px; font-weight: 800; letter-spacing: -1.5px; }
+.s-title .lede { font-size: 34px; line-height: 1.4; color: var(--muted); margin-top: 40px; max-width: 860px; }
+.s-title .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 84px 40px; border-bottom: none; }
+.s-title .strip p { font-size: 40px; }
+.s-title .photocopy { position: absolute; z-index: 2; right: 100px; top: 590px; width: 540px; padding: 40px 44px; font-size: 22px; line-height: 1.6; }
+.s-title .photocopy .marker { color: var(--ink); }
+
+/* ===========================================
+   SLIDE 2: 2AM
+   =========================================== */
+.s-2am .wrap { position: absolute; left: 180px; top: 50%; transform: translateY(-50%); }
+.s-2am .clock { font-family: var(--mono); font-size: 40px; color: var(--muted); margin-bottom: 30px; }
+.s-2am .h1 { font-size: 112px; max-width: 1500px; text-align: left; }
+.s-2am .wrap { width: 1560px; }
+.s-close .sheet { position: absolute; left: 340px; top: 230px; }
+.s-2am .body { margin-top: 48px; max-width: 1200px; font-size: 38px; }
+
+/* ===========================================
+   SLIDE 3: WHAT THEY'RE HANDED
+   =========================================== */
+.s-note .left { position: absolute; left: 140px; top: 150px; width: 700px; }
+.s-note .photocopy { position: absolute; right: 150px; top: 120px; width: 900px; padding: 56px 60px; font-size: 25px; line-height: 1.7; }
+.s-note .photocopy .marker { color: var(--ink); }
+.s-note .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 64px; }
+.s-note .stat .n { font-size: 112px; font-weight: 900; line-height: 1; letter-spacing: -2px; }
+.s-note .stat .l { font-size: 26px; color: var(--muted); margin-top: 10px; line-height: 1.35; }
+
+/* ===========================================
+   SLIDE 4: THE SHEET (product)
+   =========================================== */
+.s-sheet .left { position: absolute; left: 140px; top: 170px; width: 640px; }
+.s-sheet .shot { position: absolute; right: 120px; top: 90px; width: 1000px; }
+.s-sheet ol { list-style: none; margin-top: 52px; display: grid; gap: 26px; }
+.s-sheet li { display: grid; grid-template-columns: 56px 1fr; gap: 18px; font-size: 32px; line-height: 1.35; color: var(--muted); }
+.s-sheet li b { color: var(--ink); }
+.s-sheet .num { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--teal); color: var(--teal); font-weight: 900; font-size: 24px; display: grid; place-items: center; }
+
+/* ===========================================
+   FEATURE SLIDES (shared layout: words left, screenshot right)
+   =========================================== */
+.feature .left { position: absolute; left: 140px; top: 190px; width: 640px; }
+.feature .right { position: absolute; right: 100px; top: 110px; width: 960px; }
+.feature .body { margin-top: 36px; }
+.feature .proof { margin-top: 48px; padding: 26px 30px; border-left: 6px solid var(--teal); background: rgba(255,255,255,.6); border-radius: 4px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.feature .proof .n { font-weight: 900; color: var(--teal); }
+.feature .note { margin-top: 26px; }
+.feature .right.phone { right: 330px; top: 70px; width: 460px; }
+.feature .right.phone .shot { border-radius: 28px; border: 10px solid #252C3A; }
+
+/* ===========================================
+   SLIDE: CLINICIAN LOOP (three steps)
+   =========================================== */
+.s-loop .head { position: absolute; left: 140px; top: 110px; width: 1600px; }
+.s-loop .steps { position: absolute; left: 110px; right: 110px; top: 400px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; }
+.s-loop .step .shot { width: 100%; height: 360px; object-fit: cover; object-position: top; }
+.s-loop .step h3 { font-size: 34px; font-weight: 800; margin: 34px 0 10px; display: flex; gap: 14px; align-items: center; }
+.s-loop .step h3 span { width: 46px; height: 46px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 24px; display: grid; place-items: center; flex: none; }
+.s-loop .step p { font-size: 26px; line-height: 1.42; color: var(--muted); }
+
+/* ===========================================
+   SLIDE: EVIDENCE
+   =========================================== */
+.s-eval .head { position: absolute; left: 140px; top: 110px; width: 1640px; }
+.s-eval .grid { position: absolute; left: 140px; right: 140px; top: 400px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px; }
+.s-eval .card { padding: 40px 36px 36px; }
+.s-eval .card .n { font-size: 92px; font-weight: 900; line-height: 1; letter-spacing: -2px; }
+.s-eval .card .from { font-size: 30px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.s-eval .card .l { font-size: 25px; line-height: 1.4; color: var(--muted); margin-top: 16px; }
+.s-eval .card.teal .n { color: var(--teal); }
+.s-eval .fine { position: absolute; left: 140px; right: 140px; bottom: 110px; font-size: 22px; color: var(--muted); line-height: 1.5; }
+
+/* ===========================================
+   SLIDE: SAFETY (two columns, a printed list)
+   =========================================== */
+.s-safe .head { position: absolute; left: 140px; top: 110px; width: 1640px; }
+.s-safe .sheet { position: absolute; left: 140px; right: 140px; top: 330px; padding: 56px 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 72px; }
+.s-safe h3 { font-size: 34px; font-weight: 800; margin-bottom: 24px; }
+.s-safe ul { list-style: none; display: grid; gap: 20px; }
+.s-safe li { font-size: 27px; line-height: 1.4; color: var(--muted); padding-left: 40px; position: relative; }
+.s-safe li::before { content: ""; position: absolute; left: 0; top: 10px; width: 20px; height: 20px; border: 3px solid var(--teal); border-radius: 3px; }
+.s-safe .limits li::before { border-color: var(--muted); border-radius: 50%; }
+.s-safe li b { color: var(--ink); }
+
+/* ===========================================
+   SLIDE: ASK
+   =========================================== */
+.s-ask .head { position: absolute; left: 140px; top: 130px; width: 1640px; }
+.s-ask .rows { position: absolute; left: 140px; right: 140px; top: 420px; display: grid; gap: 0; }
+.s-ask .row { display: grid; grid-template-columns: 220px 1fr; gap: 40px; padding: 30px 0; border-top: 2px solid rgba(37,44,58,.15); align-items: baseline; }
+.s-ask .row:last-child { border-bottom: 2px solid rgba(37,44,58,.15); }
+.s-ask .when { font-size: 30px; font-weight: 900; color: var(--teal); }
+.s-ask .what { font-size: 34px; line-height: 1.4; color: var(--muted); }
+.s-ask .what b { color: var(--ink); }
+
+/* ===========================================
+   SLIDE: CLOSE
+   =========================================== */
+
+.s-close .sheet { width: 1240px; padding: 80px 96px 0; transform: rotate(-1deg); overflow: hidden; }
+.s-close .brand { display: flex; align-items: center; gap: 20px; font-weight: 800; font-size: 44px; color: var(--teal); }
+.s-close .brand img { height: 80px; }
+.s-close .h1 { margin-top: 48px; font-size: 104px; font-weight: 800; }
+.s-close .strip { margin: 72px -96px 0; padding: 40px 96px 46px; border-bottom: none; }
+.s-close .strip p { font-size: 34px; }
+
+/* ===========================================
+   DECK CHROME (outside the slide design)
+   =========================================== */
+.progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--teal); transition: width .4s var(--ease); z-index: 1000; }
+.counter { position: fixed; right: 18px; bottom: 14px; font: 700 13px/1 var(--font); color: rgba(37,44,58,.55); z-index: 1000; }
+/* Inline editing: hover the top-left corner or press E */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s ease; font: 800 14px var(--font); padding: 10px 14px; border-radius: 8px; border: 2px solid var(--teal); background: #fff; color: var(--teal); cursor: pointer; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--teal); color: #fff; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(47,124,117,.5); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport"><main class="deck-stage" id="deckStage">
+
+<!-- =========================================== 01 TITLE =========================================== -->
+<section class="slide s-title" aria-label="PediBrief">
+  <div class="sheet paper reveal tilt-l">
+    <div class="head"><div class="brand"><img src="assets/logo-mark.svg" alt="">PediBrief</div><div class="small">Monash AI Challenge</div></div>
+    <h1 class="h1">Discharge papers, in <span class="marker">plain words.</span></h1>
+    <p class="lede">For the parent at 2am deciding whether to go back. Checked by the care team, traced to the note, in their language.</p>
+    <div class="strip"><span class="cut">✂ Cut out and keep by the phone</span><p class="red">Back to emergency if she can't keep drinks down.</p></div>
+  </div>
+  <aside class="photocopy reveal d2 tilt-r">
+    <div class="label">From the hospital</div>
+    Caregivers should seek <span class="marker static">medical reassessment</span> if vomiting returns and <span class="marker static">prevents oral intake</span>, stools become bloody, or <span class="marker static">urine output decreases</span>.
+  </aside>
+</section>
+
+<!-- =========================================== 02 THE MOMENT =========================================== -->
+<section class="slide s-2am" aria-label="The moment">
+  <div class="wrap">
+    <div class="clock reveal">02:07</div>
+    <h2 class="h1 reveal d1">She's thrown up again. <span class="marker">Do we go back?</span></h2>
+    <p class="body reveal d2">The answer is in the discharge papers. They were written for the next clinician, handed over at the end of a long shift, and now they're on the kitchen bench.</p>
+  </div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">02</div>
+</section>
+
+<!-- =========================================== 03 WHAT THEY'RE HANDED =========================================== -->
+<section class="slide s-note" aria-label="What parents are handed">
+  <div class="left">
+    <div class="kicker reveal">What parents are handed</div>
+    <h2 class="h2 reveal d1">Accurate. <span class="marker">Not for them.</span></h2>
+    <div class="stats">
+      <div class="stat reveal d2"><div class="n">9.7</div><div class="l">reading grade of our sample note (Flesch–Kincaid)</div></div>
+      <div class="stat reveal d3"><div class="n">24</div><div class="l">clinical words a parent wouldn't use</div></div>
+    </div>
+  </div>
+  <div class="photocopy reveal d2 tilt-r">
+    <div class="label">Discharge plan, gastroenteritis, age 5 (synthetic)</div>
+    She may continue <span class="marker static">oral rehydration solution</span> at home as needed, especially if <span class="marker static">stool output</span> increases again. Paracetamol can be given for discomfort or fever at a dose of <span class="marker static">15 mg/kg every 6 hours as needed</span>. … Caregivers should seek <span class="marker static">medical reassessment</span> if vomiting returns and <span class="marker static">prevents oral intake</span>, stools become bloody, <span class="marker static">urine output</span> decreases, or if she appears unusually sleepy or weak.
+  </div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">03</div>
+</section>
+
+<!-- =========================================== 04 THE SHEET =========================================== -->
+<section class="slide s-sheet" aria-label="The care sheet">
+  <div class="left">
+    <div class="kicker reveal">PediBrief</div>
+    <h2 class="h2 reveal d1">Paste the note. Get a <span class="marker">fridge sheet.</span></h2>
+    <ol>
+      <li class="reveal d2"><span class="num">1</span><span><b>Emergency signs first,</b> on a strip you cut off and keep by the phone.</span></li>
+      <li class="reveal d3"><span class="num">2</span><span><b>Medicines like a pharmacy label:</b> name, dose, when.</span></li>
+      <li class="reveal d4"><span class="num">3</span><span><b>Care at home and what's normal,</b> in everyday words.</span></li>
+    </ol>
+  </div>
+  <img class="shot reveal d2 tilt-r" src="assets/02-sheet-top.png" alt="The PediBrief care sheet with the emergency signs strip">
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">04</div>
+</section>
+
+<!-- =========================================== 05 TRACED =========================================== -->
+<section class="slide feature" aria-label="Every line traced">
+  <div class="left">
+    <div class="kicker reveal">Why not just ChatGPT?</div>
+    <h2 class="h2 reveal d1">Every line shows <span class="marker">where it came from.</span></h2>
+    <p class="body reveal d2">Tap <b>Source</b> and the hospital's own sentence appears. A line PediBrief can't trace is flagged as <b>"not in your note"</b> instead of quietly shown.</p>
+    <div class="proof reveal d3"><span class="n">97%</span> of 36 parent-facing lines traced to the note across 3 test notes.</div>
+  </div>
+  <div class="right"><img class="shot reveal d2 tilt-r" src="assets/03-source-open.png" alt="A line opened to show the hospital's original sentence highlighted"></div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">05</div>
+</section>
+
+<!-- =========================================== 06 LANGUAGES =========================================== -->
+<section class="slide feature" aria-label="In their language">
+  <div class="left">
+    <div class="kicker reveal">For families who read another language best</div>
+    <h2 class="h2 reveal d1">In their language, <span class="marker">read aloud.</span></h2>
+    <p class="body reveal d2">Mandarin, Arabic, Vietnamese, Punjabi and Greek, with English kept underneath so the nurse can still check it. Doses and medicine names never change.</p>
+    <p class="small note reveal d3">Machine translation, labelled as such on the sheet. Shown: the demo-mode translation of the sample note.</p>
+  </div>
+  <div class="right"><img class="shot reveal d2 tilt-r" src="assets/05-vietnamese.png" alt="The care sheet in Vietnamese with English underneath each line"></div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">06</div>
+</section>
+
+<!-- =========================================== 07 TEACH-BACK =========================================== -->
+<section class="slide feature" aria-label="Teach-back">
+  <div class="left">
+    <div class="kicker reveal">Teach-back, the method nurses already use</div>
+    <h2 class="h2 reveal d1">Parents <span class="marker">say it back.</span></h2>
+    <p class="body reveal d2">A few questions on the warning signs, medicines and care, then: <b>"In your own words, what would make you take your child back to emergency?"</b> Anything missed gets explained.</p>
+  </div>
+  <div class="right"><img class="shot reveal d2 tilt-r" src="assets/12-own-words.png" alt="A parent's own-words answer about emergency signs, with feedback"></div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">07</div>
+</section>
+
+<!-- =========================================== 08 REMINDERS =========================================== -->
+<section class="slide feature" aria-label="Medicine reminders">
+  <div class="left">
+    <div class="kicker reveal">Keep</div>
+    <h2 class="h2 reveal d1">Alarms for regular doses. <span class="marker">None for "as needed".</span></h2>
+    <p class="body reveal d2">Regular medicines become calendar alarms, made on the phone. Here the antibiotic gets <b>12 alarms, every 8 hours for 4 days.</b> The as-needed paracetamol gets none, because a reminder could turn into an extra dose.</p>
+    <p class="small note reveal d3">Cellulitis test sheet (hand-written with the app's prompt).</p>
+  </div>
+  <div class="right"><img class="shot reveal d2 tilt-r" src="assets/14-reminders.png" alt="Medicine reminders with a first-dose time and the calendar download"></div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">08</div>
+</section>
+
+<!-- =========================================== 09 CLINICIAN LOOP =========================================== -->
+<section class="slide s-loop" aria-label="The clinician loop">
+  <div class="head">
+    <div class="kicker reveal">The same product, a different first user</div>
+    <h2 class="h2 reveal d1">The nurse checks only <span class="marker">what PediBrief couldn't trace.</span></h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal d2"><img class="shot" src="assets/07-clinician-top.png" alt="Clinician review screen"><h3><span>1</span>Review</h3><p>Untraced lines are underlined. Each must be checked or removed before the sheet can go.</p></div>
+    <div class="step reveal d3"><img class="shot" src="assets/08-handoff.png" alt="The family link ready to copy"><h3><span>2</span>Hand over a link</h3><p>The sheet lives inside the link itself. Nothing is stored, and the original note is never included.</p></div>
+    <div class="step reveal d4"><img class="shot" src="assets/09-family-link.png" alt="The family's view with a checked-by-care-team badge"><h3><span>3</span>Family opens it</h3><p>"Checked by your child's care team", with languages, teach-back and reminders.</p></div>
+  </div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">09</div>
+</section>
+
+<!-- =========================================== 10 EVIDENCE =========================================== -->
+<section class="slide s-eval" aria-label="What we measured">
+  <div class="head">
+    <div class="kicker reveal">What we measured</div>
+    <h2 class="h2 reveal d1">Three discharge notes, <span class="marker">every line checked.</span></h2>
+  </div>
+  <div class="grid">
+    <div class="card paper reveal d2"><div class="from">41 →</div><div class="n">5</div><div class="l">clinical jargon words, all notes vs all care sheets</div></div>
+    <div class="card paper reveal d3"><div class="from">grade 7.9 →</div><div class="n">6.2</div><div class="l">average reading grade (Flesch–Kincaid)</div></div>
+    <div class="card paper teal reveal d4"><div class="from">&nbsp;</div><div class="n">97%</div><div class="l">of 36 lines traced to an exact quote in the note</div></div>
+    <div class="card paper reveal d5"><div class="from">&nbsp;</div><div class="n">1</div><div class="l">line PediBrief couldn't trace, flagged for the nurse instead of shown as fact</div></div>
+  </div>
+  <p class="fine reveal d5">Synthetic notes: gastroenteritis, bronchiolitis and croup, run through Gemini. Seven more notes (10 in all) were written by hand with the same prompt to test the rest of the app and are not counted here. Tracing proves a line is supported by the note's text, not that the rewrite is clinically equivalent; no clinician has reviewed these outputs yet.</p>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">10</div>
+</section>
+
+<!-- =========================================== 11 SAFETY =========================================== -->
+<section class="slide s-safe" aria-label="Safety and privacy">
+  <div class="head">
+    <div class="kicker reveal">Safety and privacy</div>
+    <h2 class="h2 reveal d1">Built to be <span class="marker">checked, not trusted.</span></h2>
+  </div>
+  <div class="sheet paper reveal d2">
+    <div>
+      <h3>What it does</h3>
+      <ul>
+        <li><b>Only rewrites what the note says.</b> Lines without a quote are flagged, not shown as fact.</li>
+        <li><b>Stores nothing.</b> The family's sheet travels inside the link; the original note never does.</li>
+        <li><b>Keeps English under every translated line,</b> so doses can be checked against the original.</li>
+        <li><b>Says "ask your doctor"</b> when a section is missing, instead of filling the gap.</li>
+      </ul>
+    </div>
+    <div class="limits">
+      <h3>What's still to do</h3>
+      <ul>
+        <li><b>Clinical review</b> of outputs by paediatric nurses and doctors.</li>
+        <li><b>Move the AI call server-side</b> and remove identifiers before anything leaves the hospital.</li>
+        <li><b>Privacy Act review</b> and an Australian-hosted model option.</li>
+        <li><b>Test with parents,</b> including families who speak another language at home.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">11</div>
+</section>
+
+<!-- =========================================== 12 ASK =========================================== -->
+<section class="slide s-ask" aria-label="Next steps">
+  <div class="head">
+    <div class="kicker reveal">Next</div>
+    <h2 class="h2 reveal d1">One ward, <span class="marker">one term.</span></h2>
+  </div>
+  <div class="rows">
+    <div class="row reveal d2"><div class="when">Weeks 1–4</div><div class="what"><b>Clinician review</b> of 100 real, de-identified notes with a paediatric emergency team.</div></div>
+    <div class="row reveal d3"><div class="when">Weeks 5–8</div><div class="what"><b>Pilot at discharge:</b> nurses send the link; we measure teach-back scores and re-presentations.</div></div>
+    <div class="row reveal d4"><div class="when">Weeks 9–12</div><div class="what"><b>Add the languages families ask for,</b> and publish what we learned.</div></div>
+  </div>
+  <div class="folio"><img src="assets/logo-mark.svg" alt="">12</div>
+</section>
+
+<!-- =========================================== 13 CLOSE =========================================== -->
+<section class="slide s-close" aria-label="Thank you">
+  <div class="sheet paper reveal">
+    <div class="brand"><img src="assets/logo-mark.svg" alt="">PediBrief</div>
+    <h2 class="h1">Discharge papers, in <span class="marker">plain words.</span></h2>
+    <div class="strip"><span class="cut">✂ Cut out and keep by the phone</span><p class="red">Questions? Paste any discharge note and see it live.</p></div>
+  </div>
+</section>
+
+</main></div>
+
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">Edit text</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Arrows / Space / Page keys, swipe, wheel. Stage scales as one 1920×1080 canvas.
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = [...document.querySelectorAll('.slide')];
+    this.stage = document.getElementById('deckStage');
+    this.current = Math.max(0, Math.min(Number(location.hash.slice(1)) - 1 || 0, this.slides.length - 1));
+    this.lock = false;
+    this.setupStageScale(); this.setupKeyboardNav(); this.setupTouchNav(); this.setupWheel();
+    this.show(this.current);
+  }
+  setupStageScale() {
+    const fit = () => {
+      const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+      this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+    };
+    fit(); addEventListener('resize', fit);
+  }
+  setupKeyboardNav() {
+    document.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('editing')) return;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.go(1); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.go(-1); }
+      if (e.key === 'Home') this.show(0);
+      if (e.key === 'End') this.show(this.slides.length - 1);
+    });
+  }
+  setupTouchNav() {
+    let x = null;
+    addEventListener('touchstart', (e) => { x = e.touches[0].clientX; }, { passive: true });
+    addEventListener('touchend', (e) => { if (x === null) return; const dx = e.changedTouches[0].clientX - x; if (Math.abs(dx) > 50) this.go(dx < 0 ? 1 : -1); x = null; });
+  }
+  setupWheel() {
+    addEventListener('wheel', (e) => {
+      if (this.lock || Math.abs(e.deltaY) < 30) return;
+      this.lock = true; this.go(e.deltaY > 0 ? 1 : -1); setTimeout(() => (this.lock = false), 700);
+    }, { passive: true });
+  }
+  go(d) { this.show(this.current + d); }
+  show(i) {
+    this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+    this.slides.forEach((s, n) => { s.classList.toggle('active', n === this.current); s.classList.toggle('visible', n === this.current); });
+    document.getElementById('progress').style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+    document.getElementById('counter').textContent = `${this.current + 1} / ${this.slides.length}`;
+    history.replaceState(null, '', `#${this.current + 1}`);
+  }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITING
+   Hover the top-left corner or press E; click any text to edit. Saved in this browser.
+   Ctrl+S downloads an edited copy of the deck.
+   =========================================== */
+const editor = {
+  isActive: false,
+  targets: () => document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide .kicker, .slide .label, .slide .l, .slide .what, .slide .when'),
+  toggleEditMode() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    document.getElementById('editToggle').classList.toggle('active', this.isActive);
+    this.targets().forEach((el) => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+    if (!this.isActive) this.save();
+  },
+  save() { try { localStorage.setItem('pedibrief-deck', document.getElementById('deckStage').innerHTML); } catch {} },
+  restore() { try { const s = localStorage.getItem('pedibrief-deck'); if (s && new URLSearchParams(location.search).has('edited')) document.getElementById('deckStage').innerHTML = s; } catch {} },
+  download() {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(/ contenteditable="(true|false)"/g, '');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([html], { type: 'text/html' })), download: 'pedibrief-pitch.html' });
+    a.click();
+  },
+};
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.querySelector('.edit-hotzone');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'e' || e.key === 'E') && e.target.getAttribute?.('contenteditable') !== 'true') editor.toggleEditMode();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); editor.download(); }
+});
+</script>
+</body>
+</html>

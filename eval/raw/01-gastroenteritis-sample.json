@@ -1,0 +1,158 @@
+{
+  "simpleExplanation": "Your 5-year-old child was admitted to the hospital because she was throwing up and had frequent loose stools that started the day before coming in. Her mother mentioned she wasn't drinking as much and had fewer wet nappies. She was mildly dehydrated but alert when she arrived. She received fluids through a vein to help with dehydration and was watched to make sure she was passing enough urine and getting better. Her throwing up stopped within a few hours, and by the next morning, she started to drink small amounts by mouth. By the time she left the hospital, she was active, drinking enough, and staying hydrated without needing fluids through a vein.",
+  "whatToDo": [
+    "Continue giving oral rehydration solution at home as needed, especially if your child has more loose stools.",
+    "Give paracetamol for discomfort or fever. The dose is 15 mg per kilogram of your child's weight, every 6 hours as needed.",
+    "Offer smaller, more frequent portions of meals, as these are better tolerated."
+  ],
+  "whatNotToDo": [
+    "Do not give fruit juices, sodas, or sweetened drinks for the next couple of days, as these can make diarrhoea worse.",
+    "Avoid heavy or greasy meals early on.",
+    "Do not use anti-diarrhoeal medications unless a doctor or nurse specifically tells you to."
+  ],
+  "redFlags": [
+    "If your child starts throwing up again and cannot drink anything.",
+    "If your child's stools become bloody.",
+    "If your child is passing less urine.",
+    "If your child appears unusually sleepy or weak."
+  ],
+  "medications": [
+    {
+      "name": "Paracetamol",
+      "dose": "15 mg/kg",
+      "timing": "every 6 hours as needed",
+      "notes": "for discomfort or fever"
+    }
+  ],
+  "followUp": [
+    "Follow up with your child's primary care provider in 2-3 days.",
+    "Or sooner if symptoms worsen or new concerns arise."
+  ],
+  "expectedCourse": "It is normal for your child to continue having some loose stools for the next 2-3 days as her digestive system recovers. Her appetite may slowly come back, and she might have times of mild tummy cramps or feel a bit less energetic. However, her overall hydration and activity should steadily get better.",
+  "quizQuestions": [
+    {
+      "id": "redFlag_vomiting_bloody_sleepy",
+      "question": "Which of these signs mean you should seek medical help for your child?",
+      "options": [
+        "Your child's stools become bloody.",
+        "Your child seems a little tired but is otherwise playing.",
+        "Your child is throwing up and cannot drink anything.",
+        "Your child appears unusually sleepy or weak."
+      ],
+      "correctOptionIndexes": [
+        0,
+        2,
+        3
+      ],
+      "category": "redFlag",
+      "explanation": "You should seek medical help if your child's stools become bloody, if they are throwing up and cannot drink, or if they appear unusually sleepy or weak. These are signs that they might need to be seen by a doctor.",
+      "weight": 100
+    },
+    {
+      "id": "med_paracetamol_timing",
+      "question": "How should you give paracetamol to your child?",
+      "options": [
+        "15 mg per kilogram of your child's weight, every 6 hours as needed for discomfort or fever.",
+        "Only if your child has a very high fever.",
+        "Every 4 hours, regardless of symptoms.",
+        "Only if a doctor or nurse tells you to give it again."
+      ],
+      "correctOptionIndexes": [
+        0
+      ],
+      "category": "medication",
+      "explanation": "Paracetamol can be given at a dose of 15 mg per kilogram of your child's weight, every 6 hours as needed for discomfort or fever, as stated in the discharge plan.",
+      "weight": 90
+    },
+    {
+      "id": "followUp_timing",
+      "question": "When should your child see their primary care provider?",
+      "options": [
+        "In 2-3 days.",
+        "Sooner if symptoms get worse.",
+        "Sooner if new concerns arise.",
+        "Only if they are still having loose stools."
+      ],
+      "correctOptionIndexes": [
+        0,
+        1,
+        2
+      ],
+      "category": "followUp",
+      "explanation": "You should follow up with your child's primary care provider in 2-3 days, or sooner if their symptoms worsen or if you have new concerns.",
+      "weight": 80
+    },
+    {
+      "id": "care_avoid_drinks",
+      "question": "Which drinks should you avoid giving your child for the next couple of days?",
+      "options": [
+        "Oral rehydration solution.",
+        "Fruit juices.",
+        "Sodas.",
+        "Sweetened drinks."
+      ],
+      "correctOptionIndexes": [
+        1,
+        2,
+        3
+      ],
+      "category": "care",
+      "explanation": "You should avoid giving fruit juices, sodas, or sweetened drinks for the next couple of days because they can make diarrhoea worse.",
+      "weight": 70
+    },
+    {
+      "id": "care_avoid_meals",
+      "question": "What types of meals should your child avoid early on?",
+      "options": [
+        "Smaller, more frequent meals.",
+        "Heavy meals.",
+        "Greasy meals.",
+        "Light snacks."
+      ],
+      "correctOptionIndexes": [
+        1,
+        2
+      ],
+      "category": "care",
+      "explanation": "Heavy or greasy meals should be avoided early on. Smaller, more frequent portions are better tolerated.",
+      "weight": 60
+    }
+  ],
+  "sources": {
+    "simpleExplanation": [
+      "This 5-year-old girl was admitted for evaluation of vomiting and frequent loose stools that began the day prior to presentation.",
+      "Her mother reported reduced oral intake and fewer wet diapers.",
+      "On arrival she appeared mildly dehydrated but alert",
+      "She was started on IV fluids for rehydration and monitored for urine output and clinical improvement.",
+      "Her vomiting resolved within several hours, and she began tolerating small amounts of oral fluids by the next morning.",
+      "By the time of discharge she was active, drinking adequately, and maintaining hydration without IV support."
+    ],
+    "whatToDo": [
+      "She may continue oral rehydration solution at home as needed, especially if stool output increases again.",
+      "Paracetamol can be given for discomfort or fever at a dose of 15 mg/kg every 6 hours as needed.",
+      "smaller, more frequent portions are better tolerated."
+    ],
+    "whatNotToDo": [
+      "Families should avoid offering fruit juices, sodas, or sweetened drinks for the next couple of days, as these may worsen diarrhea.",
+      "Heavy or greasy meals should also be avoided early on",
+      "Anti-diarrheal medications should not be used unless specifically directed by a clinician."
+    ],
+    "redFlags": [
+      "if vomiting returns and prevents oral intake",
+      "stools become bloody",
+      "urine output decreases",
+      "if she appears unusually sleepy or weak."
+    ],
+    "medications": [
+      "Paracetamol can be given for discomfort or fever at a dose of 15 mg/kg every 6 hours as needed."
+    ],
+    "followUp": [
+      "Follow up with her primary care provider in 2-3 days",
+      "or sooner if symptoms worsen or new concerns arise."
+    ],
+    "expectedCourse": [
+      "Some loose stools may continue for the next 2-3 days, which is typical as the gastrointestinal tract recovers.",
+      "Her appetite may return gradually, and she may have periods of mild cramping or lower energy, but overall hydration and activity should steadily improve."
+    ]
+  }
+}

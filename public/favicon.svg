@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The document from the PediBrief logo, with the site's highlighter stroke on the middle line -->
+  <path d="M7 2.5 H20.5 L27 9 V27 a2.5 2.5 0 0 1 -2.5 2.5 H7.5 A2.5 2.5 0 0 1 5 27 V5 A2.5 2.5 0 0 1 7.5 2.5 Z" fill="#2F7C75"/>
+  <path d="M20.5 3 V7.2 a1.8 1.8 0 0 0 1.8 1.8 H26.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+  <g stroke-linecap="round">
+    <line x1="10" y1="11.5" x2="22" y2="11.5" stroke="#fff" stroke-width="2.4"/>
+    <line x1="9.5" y1="17.5" x2="22.5" y2="17.5" stroke="#FFE066" stroke-width="4"/>
+    <line x1="10" y1="23.5" x2="18" y2="23.5" stroke="#fff" stroke-width="2.4"/>
+  </g>
+</svg>

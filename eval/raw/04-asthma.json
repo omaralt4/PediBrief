@@ -1,0 +1,52 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child has asthma and was in hospital because a cold set off a moderate asthma attack. He was given his reliever puffer (salbutamol) through a spacer, often at first and then less often, and started a steroid medicine (prednisolone). Before going home he was stable on his puffer every 4 hours.",
+  "whatToDo": [
+    "Give salbutamol 6 puffs through the spacer every 3 to 4 hours for the next 24 hours, then 6 puffs only when he needs it.",
+    "Give prednisolone 40 mg by mouth once a day in the morning for 2 more days.",
+    "Keep giving his preventer (fluticasone) 2 puffs twice a day through the spacer.",
+    "Follow the written asthma action plan you were given."
+  ],
+  "whatNotToDo": ["Do not stop his preventer puffer when he seems well."],
+  "redFlags": [
+    "He needs his reliever puffer more often than every 3 hours.",
+    "He is too out of breath to talk or eat.",
+    "His lips look blue.",
+    "He is getting worse even with treatment."
+  ],
+  "medications": [
+    { "name": "Salbutamol 100 microgram inhaler (via spacer)", "dose": "6 puffs", "timing": "Every 3-4 hours for the next 24 hours, then as needed", "notes": "This is his reliever puffer." },
+    { "name": "Prednisolone", "dose": "40 mg by mouth", "timing": "Once a day in the morning for 2 more days" },
+    { "name": "Fluticasone 125 microgram inhaler (preventer, via spacer)", "dose": "2 puffs", "timing": "Twice a day", "notes": "Keep using it even when he is well." }
+  ],
+  "followUp": ["See your GP within 1 week to go over the asthma action plan and his preventer."],
+  "expectedCourse": "The discharge summary does not specify what to expect over the next few days.",
+  "quizQuestions": [
+    { "id": "q1", "question": "When should you take him back to emergency or call an ambulance?", "options": ["He needs his reliever puffer more often than every 3 hours", "He is too out of breath to talk or eat", "He has a runny nose", "His lips look blue"], "correctOptionIndexes": [0, 1, 3], "category": "redFlag", "explanation": "Needing the reliever more than every 3 hours, being too breathless to talk or eat, and blue lips all mean he needs help now. A runny nose on its own is not listed.", "weight": 40 },
+    { "id": "q2", "question": "How much reliever puffer (salbutamol) should he have for the next 24 hours?", "options": ["6 puffs every 3-4 hours", "2 puffs once a day", "Only at bedtime"], "correctOptionIndexes": [0], "category": "medication", "explanation": "For the next 24 hours it's 6 puffs every 3-4 hours, then 6 puffs only when needed.", "weight": 30 },
+    { "id": "q3", "question": "What should you do with his preventer puffer when he feels well?", "options": ["Stop it", "Keep giving it twice a day", "Only give it if he coughs"], "correctOptionIndexes": [1], "category": "care", "explanation": "The note says not to stop the preventer when he is well.", "weight": 20 }
+  ],
+  "sources": {
+    "simpleExplanation": ["admitted with a moderate exacerbation triggered by a viral URTI", "Stable on salbutamol 6 puffs every 4 hours for 12 hours prior to discharge"],
+    "whatToDo": [
+      ["6 puffs every 3-4 hours for the next 24 hours, then reduce to 6 puffs as needed"],
+      ["Prednisolone 40 mg orally once daily in the morning for 2 more days"],
+      ["Continue preventer: fluticasone 125 microgram 2 puffs twice daily via spacer"],
+      ["Asthma action plan reviewed with family and a written copy provided"]
+    ],
+    "whatNotToDo": [["Do not stop this when well"]],
+    "redFlags": [
+      ["if salbutamol is needed more often than every 3 hours"],
+      ["if he is too breathless to talk or eat"],
+      ["if lips look blue"],
+      ["if he is getting worse despite treatment"]
+    ],
+    "medications": [
+      ["Salbutamol 100 microgram inhaler via spacer: 6 puffs every 3-4 hours for the next 24 hours"],
+      ["Prednisolone 40 mg orally once daily in the morning for 2 more days"],
+      ["fluticasone 125 microgram 2 puffs twice daily via spacer"]
+    ],
+    "followUp": [["GP review within 1 week to review the asthma action plan and preventer use"]],
+    "expectedCourse": []
+  }
+}

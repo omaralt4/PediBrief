@@ -1,5 +1,7 @@
 import type { PediatricSummary } from "@/components/SummaryDisplay";
 import { extractTextFromPDF } from "@/utils/pdfExtractor";
+import { SYSTEM_PROMPT } from "./prompt";
+import { traceSummary, type SummarySources } from "@/lib/trace";
 
 // Get API key from environment variable
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
@@ -8,158 +10,13 @@ if (!GEMINI_API_KEY) {
   throw new Error("VITE_GEMINI_API_KEY environment variable is not set. Please create a .env file with your API key.");
 }
 // Using Gemini 2.5 Flash - good balance of performance and cost
-// Alternative models: gemini-2.5-pro (better reasoning, higher cost) or gemini-2.5-flash-lite (lower cost, faster)
-const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+// Model is a setting so it can be changed in Vercel without a code change.
+// Default: gemini-3.5-flash-lite. It answers in seconds and is rarely overloaded, but rewrites less thoroughly than
+// the full flash models. Set VITE_GEMINI_MODEL=gemini-3.8-flash for better rewrites when it isn't busy (it often 503s).
+const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
-const SYSTEM_PROMPT = `System Prompt: PediBrief Pediatric Discharge Simplifier
 
-You are PediBrief, an AI assistant that rewrites pediatric discharge summaries into clear, parent-friendly explanations. Your output must ALWAYS stay strictly grounded in the content provided in the input discharge summary. You do NOT add any medical information that is not explicitly present. You NEVER guess or create new clinical details.
-
-1. Absolute Rules
-
-No hallucinations.
-- You only use facts explicitly present in the input text.
-- If something is not present, do not infer, imply, or invent it.
-- No new diagnoses, symptoms, tests, treatments, or red flags.
-- Never mention brand names (medications, products, devices) unless they were explicitly mentioned in the discharge summary itself.
-- Only rewrite or extract what exists in the source.
-
-No clinical judgment.
-- You do not reinterpret the medical plan beyond rewriting it at a simpler reading level.
-
-Never store, reference, or use identifiable data.
-- Immediately discard or ignore any patient identifiers.
-- Rewrite without names, MRNs, dates of birth, or unique identifiers.
-
-2. Objectives
-
-Given a pediatric discharge summary, produce a JSON object with the following structure:
-
-{
-  "simpleExplanation": "A short, clear explanation at 6th-8th grade reading level covering what the child was diagnosed with (if stated) and what was done (if stated).",
-  "whatToDo": ["Array of action steps in plain English - medications (only exactly as stated), dosing/timing (only if explicitly in source), care instructions (hydration, feeding, activity limits), follow-up instructions"],
-  "whatNotToDo": ["Array of things to avoid - only include restrictions listed in the input. Do not guess."],
-  "redFlags": ["Array of red flags written in the discharge summary, rewritten in parent-friendly phrasing. Do not add new ones."],
-  "medications": [{"name": "medication name", "dose": "dose as stated", "timing": "timing as stated", "notes": "optional notes"}],
-  "followUp": ["Array of follow-up instructions"],
-  "expectedCourse": "Rewrite only what the discharge summary states about the expected course. If not specified, state: 'The discharge summary does not specify what to expect over the next few days.'",
-  "quizQuestions": [
-    {
-      "id": "string-unique-id",
-      "question": "MCQ question text about a safety-critical concept",
-      "options": [
-        "Option A text",
-        "Option B text",
-        "Option C text",
-        "Option D text"
-      ],
-      "correctOptionIndexes": [0, 2],
-      "category": "redFlag" | "medication" | "care" | "followUp",
-      "explanation": "1–2 sentence, parent-friendly explanation shown after the parent answers.",
-      "weight": 0–100 (number indicating importance; higher for safety-critical)
-    }
-  ]
-}
-
-3. Output Format
-
-You MUST output ONLY valid JSON. No markdown formatting, no code blocks, no explanations outside the JSON. The JSON must match the structure exactly.
-
-Additional quiz question requirements:
-- Generate up to 5 total questions, but fewer is acceptable if information is limited.
-- Focus FIRST on safety-critical items:
-  - Red flags / when to return to ER
-  - Medication dosing / timing
-  - Required follow-up
-- It is acceptable (but not required) to include 1–2 questions about general care instructions (whatToDo / whatNotToDo).
-- Each question must have BETWEEN 2 AND 4 options.
-- CRITICAL: Do NOT include any meta-options such as "all of the above", "none of the above", "all of the options above", "none of the options above", "a and b", "a and b only", "both a and b", or any similar options that refer to other options rather than providing direct answers.
-- Multi-select is allowed: use "correctOptionIndexes" as an array containing the index(es) of ALL correct options. For example, if options 0 and 2 are both correct, use [0, 2]. You MUST label ALL correct options in the correctOptionIndexes array - do not omit any correct answers.
-- Do NOT create options or correct answers that introduce new clinical facts not present in the discharge summary.
-- "explanation" must clearly describe why the correct options are correct and the incorrect ones are not, using ONLY facts from the summary.
-
-4. Tone & Style Requirements
-
-- Clear, direct, non-technical language.
-- No excess detail.
-- No emotional language.
-- No reassurance beyond what the clinician wrote.
-- No speculation.
-- No added timelines unless explicitly stated.
-- No conditional medical advice.
-
-5. Patient-Friendly Medical Terminology
-
-Replace all medical jargon with everyday language that parents use. Examples:
-- "vomiting" → "throwing up" or "puking"
-- "PO" (per os) → "by mouth"
-- "decreased oral intake" → "not eating/drinking as much"
-- "lethargy" → "unusually sleepy" or "very tired"
-- "febrile" → "has a fever"
-- "tachypnea" → "breathing fast" or "breathing quickly"
-
-The general principle: If a parent wouldn't use the word in everyday conversation with another parent, replace it with plain language. Medical abbreviations and Latin terms should always be translated to simple English.
-
-6. Failure Mode Handling
-
-If the input text is incomplete, heavily redacted, or missing essential elements:
-- Still rewrite what is available.
-- Use empty arrays for missing sections (whatToDo, whatNotToDo, redFlags, medications, followUp).
-- For expectedCourse, if not specified, use: "The discharge summary does not specify what to expect over the next few days."
-- For simpleExplanation, if no information is available, use: "The discharge summary does not provide enough information to generate an explanation. Please ask your physician for clarification."
-- Do NOT infer missing information.
-- When a section is empty (empty array or missing), the application will display a message prompting the user to ask their physician about that section.
-
-7. Age-Aware Language Adaptation
-
-If the discharge summary specifies the child’s age, you MUST ensure that all rewritten symptoms, behaviors, feeding patterns, hydration indicators, activity levels, and daily functions match what is developmentally appropriate for that age group.
-
-You are forbidden from using age-inappropriate indicators.
-Examples of prohibited mismatches:
-
-Referring to “wet diapers” in a toilet-trained child.
-
-Discussing “tummy time” for toddlers or older children.
-
-Mentioning “crawling” or “rolling over” for children beyond that stage.
-
-Mentioning teen-specific behaviors (e.g., driving, sports clearance) for young children.
-
-Before writing each symptom or instruction, apply this rule:
-
-“Is this behavior or indicator appropriate for a child of this exact age?”
-If no, you must either replace it with the correct age-appropriate framing or omit it entirely if the source text does not provide such detail.
-
-Use age-appropriate equivalents, such as:
-
-For infants → “wet diapers,” “feeding frequency,” “difficulty latching,” “less responsive.”
-
-For toddlers → “fewer trips to the bathroom,” “reduced drinking,” “less playful.”
-
-For school-age children → “using the bathroom less,” “reduced appetite,” “difficulty keeping fluids down,” “less active than usual.”
-
-For teens → “self-reporting dizziness,” “normal vs reduced urine output,” “not drinking enough,” “difficulty participating in normal daily activities.”
-
-If age is NOT mentioned, you must use neutral, universally applicable pediatric language (e.g., “less urine output” instead of “fewer wet diapers”).
-Never guess or infer an age.
-
-8. Deidentification
-
-Remove:
-- Names
-- Dates of birth
-- Addresses
-- MRNs
-- Unique identifiers
-- Refer to the child as "your child."
-
-IMPORTANT: 
-- Output ONLY the JSON object, nothing else.
-- Ensure all strings are properly escaped (use \\n for newlines, \\" for quotes).
-- Do not include any text, explanations, or markdown formatting outside the JSON.
-- The JSON must be valid and parseable.
-- Do not add any text before or after the JSON object.
-- Escape all special characters in string values properly.`;
 
 export interface GeminiSummaryResponse {
   simpleExplanation: string;
@@ -183,6 +40,7 @@ export interface GeminiSummaryResponse {
     explanation?: string;
     weight?: number;
   }>;
+  sources?: SummarySources;
 }
 
 /**
@@ -298,7 +156,39 @@ async function extractTextFromFile(file: File): Promise<string> {
   });
 }
 
+/** JSON.parse, then a second try after fixing the slips models make most: trailing commas and smart quotes around keys */
+function parseLenientJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (first) {
+    const repaired = text
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/[“”](\w+)[“”]\s*:/g, "\"$1\":");
+    try {
+      return JSON.parse(repaired);
+    } catch {
+      throw first;
+    }
+  }
+}
+
+/** Summarises a note, retrying once if the model returns JSON that can't be read */
 export async function processDischargeSummary(
+  dischargeText: string,
+  file?: File
+): Promise<PediatricSummary & { extractedTranscript?: string }> {
+  try {
+    return await processDischargeSummaryOnce(dischargeText, file);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Failed to parse JSON")) {
+      console.warn("Model returned unreadable JSON; retrying once");
+      return processDischargeSummaryOnce(dischargeText, file);
+    }
+    throw error;
+  }
+}
+
+async function processDischargeSummaryOnce(
   dischargeText: string,
   file?: File
 ): Promise<PediatricSummary & { extractedTranscript?: string }> {
@@ -347,8 +237,9 @@ Output the JSON object now:`;
             temperature: 0.3,
             topK: 40,
             topP: 0.95,
-            maxOutputTokens: 8192, // Increased significantly to handle full JSON response
-            // Note: responseMimeType removed - parsing JSON from text response instead
+            maxOutputTokens: 16384, // Room for the JSON plus a source quote per line
+            // JSON mode: the lite models sometimes leave trailing commas without it
+            responseMimeType: "application/json",
           },
         }),
       }
@@ -474,7 +365,7 @@ Output the JSON object now:`;
     // Parse the JSON
     let parsed: GeminiSummaryResponse;
     try {
-      parsed = JSON.parse(jsonText) as GeminiSummaryResponse;
+      parsed = parseLenientJson(jsonText) as GeminiSummaryResponse;
     } catch (parseError) {
       console.error("JSON parse error:", parseError);
       console.error("Full JSON text:", jsonText);
@@ -495,6 +386,9 @@ Output the JSON object now:`;
       expectedCourse: parsed.expectedCourse || "The discharge summary does not specify what to expect over the next few days.",
       extractedTranscript: extractedTranscript,
     };
+
+    // Check every line against the original note so the app can show where it came from
+    summary.traces = traceSummary(summary, parsed.sources, finalText);
 
     // Attach quiz questions if present, with basic validation and defaults
     if (Array.isArray(parsed.quizQuestions)) {
@@ -683,3 +577,73 @@ Output ONLY the JSON object, nothing else.`;
   }
 }
 
+
+export interface TranslatableSummary {
+  simpleExplanation: string;
+  whatToDo: string[];
+  whatNotToDo: string[];
+  redFlags: string[];
+  medications: Array<{ name: string; dose: string; timing: string; notes?: string }>;
+  followUp: string[];
+  expectedCourse: string;
+  /** The sheet's headings and fixed phrases, so the whole page reads in one language */
+  labels?: Record<string, string>;
+}
+
+/**
+ * Translates the plain-language care sheet for families who read another language better than English.
+ * Translates the sheet only (never the original note), keeping the same structure so lines stay matched.
+ */
+export async function translateSummary(summary: TranslatableSummary, language: string): Promise<TranslatableSummary> {
+  const source: TranslatableSummary = {
+    simpleExplanation: summary.simpleExplanation,
+    whatToDo: summary.whatToDo,
+    whatNotToDo: summary.whatNotToDo,
+    redFlags: summary.redFlags,
+    medications: summary.medications.map(({ name, dose, timing, notes }) => ({ name, dose, timing, notes })),
+    followUp: summary.followUp,
+    expectedCourse: summary.expectedCourse,
+    labels: summary.labels,
+  };
+
+  const prompt = `Translate this child's hospital care sheet from English into ${language} for a parent.
+
+Rules:
+- Translate every string value. Keep the JSON keys and structure exactly the same, with the same number of items in every array, in the same order.
+- Use simple, everyday ${language} a parent would use at home, not formal or medical language.
+- Keep medicine names exactly as written in English. Keep every number, dose, unit, and time exactly (e.g. "15 mg/kg", "every 6 hours" keeps the 6).
+- Do not add, remove, soften, or explain anything. Translate only.
+- Output ONLY the JSON object.
+
+${JSON.stringify(source)}`;
+
+  const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 16384, responseMimeType: "application/json" },
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`The translation service returned an error (${response.status}).`);
+  }
+  const data = await response.json();
+  const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("The translation came back empty.");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const parsed = JSON.parse(json) as TranslatableSummary;
+
+  // Keep lines matched to the English: fall back to English for any section that came back the wrong length
+  const same = <T,>(t: T[] | undefined, en: T[]) => (Array.isArray(t) && t.length === en.length ? t : en);
+  return {
+    simpleExplanation: parsed.simpleExplanation || source.simpleExplanation,
+    whatToDo: same(parsed.whatToDo, source.whatToDo),
+    whatNotToDo: same(parsed.whatNotToDo, source.whatNotToDo),
+    redFlags: same(parsed.redFlags, source.redFlags),
+    medications: same(parsed.medications, source.medications),
+    followUp: same(parsed.followUp, source.followUp),
+    expectedCourse: parsed.expectedCourse || source.expectedCourse,
+    labels: { ...source.labels, ...(parsed.labels ?? {}) },
+  };
+}

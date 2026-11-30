@@ -1,34 +1,25 @@
-import { Heart, Shield } from "lucide-react";
-
 export function Footer() {
   return (
-    <footer className="py-12 bg-foreground text-background">
+    <footer className="no-print py-10 bg-foreground text-background">
       <div className="container px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
-                <Heart className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold">PediBrief</span>
-            </div>
-            
-            <div className="flex items-center gap-2 text-sm opacity-80">
-              <Shield className="w-4 h-4" />
-              <span>No data stored • 100% Anonymous • HIPAA-compliant processing</span>
-            </div>
+        <div className="max-w-3xl mx-auto space-y-4">
+          <div className="flex items-center gap-2.5">
+            {/* The teal mark needs a light chip to stay visible on the dark footer */}
+            <span className="rounded-lg bg-background p-1.5" aria-hidden="true">
+              <img src="/logo-mark.svg" alt="" width={40} height={31} className="h-7 w-auto" />
+            </span>
+            <span className="text-xl font-bold">PediBrief</span>
           </div>
 
-          <div className="border-t border-background/20 pt-8">
-            <p className="text-center text-sm opacity-60">
-              PediBrief is designed to help parents understand discharge instructions. 
-              It does not replace professional medical advice. Always consult your 
-              healthcare provider for medical decisions.
-            </p>
-            <p className="text-center text-sm opacity-40 mt-4">
-              © {new Date().getFullYear()} PediBrief. All rights reserved.
-            </p>
-          </div>
+          <p className="text-sm opacity-90 leading-relaxed">
+            PediBrief helps parents understand discharge instructions. It doesn't replace your child's doctor.
+            If something in the summary doesn't match what the hospital told you, follow the hospital and call
+            your doctor. In an emergency, call 000.
+          </p>
+          <p className="text-sm opacity-90 leading-relaxed">
+            Notes are sent to Google's Gemini AI to write the summary. PediBrief doesn't save them.
+          </p>
+          <p className="text-sm opacity-75">© {new Date().getFullYear()} PediBrief</p>
         </div>
       </div>
     </footer>

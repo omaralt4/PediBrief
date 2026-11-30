@@ -1,0 +1,58 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child has a urine infection (a lower urinary tract infection). She had a fever, pain when weeing and tummy pain for 2 days. She is drinking and taking her medicines and was well when she went home. The urine test results were not back yet when she left.",
+  "whatToDo": [
+    "Give the antibiotic (cefalexin) 3 times a day for 5 days.",
+    "Give the full course even if she seems better.",
+    "Encourage her to drink regularly.",
+    "Encourage her to go to the toilet to wee regularly, and try to avoid constipation."
+  ],
+  "whatNotToDo": [],
+  "redFlags": [
+    "She still has a fever after 48 hours on the antibiotic.",
+    "She is vomiting and can't keep the antibiotic down.",
+    "She gets back pain.",
+    "She becomes more unwell."
+  ],
+  "medications": [
+    { "name": "Cefalexin", "dose": "375 mg by mouth", "timing": "Three times a day for 5 days", "notes": "Give the full course even if she seems better." },
+    { "name": "Paracetamol", "dose": "240 mg", "timing": "Every 4-6 hours as needed for fever or pain", "notes": "No more than 4 doses in 24 hours." }
+  ],
+  "followUp": [
+    "The hospital will phone you if the urine test shows the antibiotic needs to be changed.",
+    "See your GP in 1 week.",
+    "More tests are only needed if she gets more urine infections."
+  ],
+  "expectedCourse": "The discharge summary does not specify what to expect over the next few days.",
+  "quizQuestions": [
+    { "id": "q1", "question": "When should you bring her back?", "options": ["Fever still there after 48 hours of antibiotics", "She can't keep the antibiotic down because of vomiting", "She is asking for more drinks", "She gets back pain"], "correctOptionIndexes": [0, 1, 3], "category": "redFlag", "explanation": "A fever after 48 hours of antibiotics, vomiting the antibiotic, and back pain all mean she needs to be seen. Wanting drinks is good.", "weight": 40 },
+    { "id": "q2", "question": "How long should she take the antibiotic?", "options": ["Until she feels better", "For the full 5 days", "For 2 days"], "correctOptionIndexes": [1], "category": "medication", "explanation": "The note says to give the full 5-day course even if she seems better.", "weight": 30 },
+    { "id": "q3", "question": "What is the most paracetamol she can have in 24 hours?", "options": ["4 doses", "6 doses", "As many as she needs"], "correctOptionIndexes": [0], "category": "medication", "explanation": "The maximum is 4 doses in 24 hours.", "weight": 25 }
+  ],
+  "sources": {
+    "simpleExplanation": ["Diagnosed with lower urinary tract infection", "2 days of fever, dysuria and abdominal pain", "culture pending at time of discharge"],
+    "whatToDo": [
+      ["Cefalexin 25 mg/kg/dose (375 mg) orally three times a day for 5 days"],
+      ["Give the full course even if she seems better"],
+      ["Encourage regular drinks"],
+      ["Encourage her to empty her bladder regularly and avoid constipation"]
+    ],
+    "whatNotToDo": [],
+    "redFlags": [
+      ["fever persists beyond 48 hours on antibiotics"],
+      ["she is vomiting and unable to keep the antibiotic down"],
+      ["develops back pain"],
+      ["becomes more unwell"]
+    ],
+    "medications": [
+      ["Cefalexin 25 mg/kg/dose (375 mg) orally three times a day for 5 days"],
+      ["Paracetamol 15 mg/kg (240 mg) every 4-6 hours as needed for fever or pain, maximum 4 doses in 24 hours"]
+    ],
+    "followUp": [
+      ["The hospital will phone if the urine culture shows the antibiotic needs to be changed"],
+      ["Follow-up: GP in 1 week"],
+      ["Further tests are only needed if UTIs recur"]
+    ],
+    "expectedCourse": []
+  }
+}

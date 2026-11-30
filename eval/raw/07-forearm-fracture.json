@@ -1,0 +1,48 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child fell from the monkey bars and has a buckle fracture, a common kind of small break in children, in his left wrist. The nerves and blood supply in his hand are fine. It is being treated with a removable wrist splint.",
+  "whatToDo": [
+    "Keep the splint on all the time for 3 weeks, except when he has a bath or shower.",
+    "Keep his arm raised on a pillow for the first 2 days to help with swelling.",
+    "You can give paracetamol or ibuprofen for pain, following the packet directions.",
+    "You can take the splint off at home after 3 weeks."
+  ],
+  "whatNotToDo": ["No climbing, contact sports, trampolines or playground equipment for 4 weeks."],
+  "redFlags": [
+    "His fingers go numb, pale, blue or very swollen.",
+    "His pain is very bad and doesn't settle with pain relief."
+  ],
+  "medications": [
+    { "name": "Paracetamol or ibuprofen", "dose": "As per packet directions", "timing": "As needed for pain" }
+  ],
+  "followUp": [
+    "He doesn't need to go back to the fracture clinic for this type of break.",
+    "See your GP if he still has pain after the splint comes off."
+  ],
+  "expectedCourse": "The discharge summary does not specify what to expect over the next few days.",
+  "quizQuestions": [
+    { "id": "q1", "question": "When should you go back to emergency?", "options": ["His fingers go numb, pale or blue", "He wants to take the splint off for a bath", "His pain is severe and pain relief isn't helping"], "correctOptionIndexes": [0, 2], "category": "redFlag", "explanation": "Numb, pale or blue fingers, or severe pain that pain relief doesn't settle, need checking. Taking the splint off to bathe is allowed.", "weight": 40 },
+    { "id": "q2", "question": "How long should he wear the splint?", "options": ["3 weeks, except for bathing", "1 week", "Only at night"], "correctOptionIndexes": [0], "category": "care", "explanation": "The splint stays on at all times for 3 weeks, except for bathing.", "weight": 30 },
+    { "id": "q3", "question": "When can he go back on playground equipment?", "options": ["Tomorrow", "After 4 weeks", "After 1 week"], "correctOptionIndexes": [1], "category": "care", "explanation": "No climbing, trampolines or playground equipment for 4 weeks.", "weight": 20 }
+  ],
+  "sources": {
+    "simpleExplanation": ["buckle (torus) fracture of the distal radius, left wrist", "Neurovascularly intact", "Managed with a removable wrist splint"],
+    "whatToDo": [
+      ["Wear the splint at all times for 3 weeks, except for bathing"],
+      ["Keep the arm raised on a pillow for the first 2 days to help reduce swelling"],
+      ["Paracetamol or ibuprofen can be given for pain as per packet directions"],
+      ["The splint can be removed at home after 3 weeks"]
+    ],
+    "whatNotToDo": [["No climbing, contact sports, trampolines or playground equipment for 4 weeks"]],
+    "redFlags": [
+      ["fingers become numb, pale, blue or very swollen"],
+      ["pain is severe and not settling with pain relief"]
+    ],
+    "medications": [["Paracetamol or ibuprofen can be given for pain as per packet directions"]],
+    "followUp": [
+      ["No fracture clinic review is needed for this type of fracture"],
+      ["See your GP if pain persists after the splint is removed"]
+    ],
+    "expectedCourse": []
+  }
+}
