@@ -1,0 +1,140 @@
+{
+  "simpleExplanation": "Your 2-year-old child was diagnosed with a common illness called moderate viral croup. This caused a barking cough, a hoarse voice, and noisy breathing when resting. They were given a single dose of dexamethasone by mouth, and their noisy breathing improved within 2 hours. They were watched for 4 hours after the medicine and the noisy breathing did not return.",
+  "whatToDo": [
+    "Keep your child calm, as crying can make their symptoms worse.",
+    "You can give paracetamol for discomfort, following the instructions on the packet for your child's weight."
+  ],
+  "whatNotToDo": [
+    "Do not give any more steroid doses.",
+    "Do not use steam or humidified air, as it has not been shown to help and carries a risk of burns."
+  ],
+  "redFlags": [
+    "Noisy high-pitched breathing (stridor) while resting.",
+    "Working hard to breathe.",
+    "Looking pale or blue.",
+    "Drooling or unable to swallow.",
+    "Being very drowsy or agitated."
+  ],
+  "medications": [
+    {
+      "name": "dexamethasone",
+      "dose": "0.15 mg/kg",
+      "timing": "as a single dose at 02:10",
+      "notes": "No further doses are needed."
+    },
+    {
+      "name": "Paracetamol",
+      "dose": "as per packet instructions for weight",
+      "timing": "for discomfort",
+      "notes": ""
+    }
+  ],
+  "followUp": [
+    "See your local doctor (GP) if your child's symptoms are not getting better after 3 days."
+  ],
+  "expectedCourse": "Your child's symptoms are usually worse at night and typically get better over 2 to 3 days.",
+  "quizQuestions": [
+    {
+      "id": "q1_redflag_breathing",
+      "question": "Which of these signs means you should return to the emergency department immediately?",
+      "options": [
+        "Your child has a mild cough.",
+        "Your child is breathing noisily while resting.",
+        "Your child is very sleepy and hard to wake up.",
+        "Your child is a bit more tired than usual."
+      ],
+      "correctOptionIndexes": [
+        1,
+        2
+      ],
+      "category": "redFlag",
+      "explanation": "Noisy high-pitched breathing while resting or being very drowsy are signs that your child needs immediate medical attention. A mild cough or being a bit more tired are not listed as reasons to return immediately.",
+      "weight": 100
+    },
+    {
+      "id": "q2_med_dexamethasone",
+      "question": "How should you give your child the dexamethasone medication?",
+      "options": [
+        "Give another dose every 6 hours.",
+        "Give another dose only if their noisy breathing returns.",
+        "No further doses are needed, as it was a single dose given at the hospital.",
+        "Give it once a day for the next three days."
+      ],
+      "correctOptionIndexes": [
+        2
+      ],
+      "category": "medication",
+      "explanation": "Your child was given a single dose of dexamethasone at the hospital, and no further doses are required.",
+      "weight": 90
+    },
+    {
+      "id": "q3_care_avoid",
+      "question": "What is NOT recommended to help your child's breathing?",
+      "options": [
+        "Keeping your child calm.",
+        "Using steam or humidified air.",
+        "Giving paracetamol for discomfort.",
+        "Allowing your child to cry if they want to."
+      ],
+      "correctOptionIndexes": [
+        1
+      ],
+      "category": "care",
+      "explanation": "The discharge summary advises against using steam or humidified air because it has not been shown to help and carries a burn risk. Keeping your child calm and giving paracetamol for discomfort are recommended.",
+      "weight": 80
+    },
+    {
+      "id": "q4_followup_gp",
+      "question": "When should you contact your local doctor (GP)?",
+      "options": [
+        "Immediately if your child has a barking cough.",
+        "If your child's symptoms are not improving after 3 days.",
+        "Only if your child develops a fever.",
+        "If symptoms are worse at night."
+      ],
+      "correctOptionIndexes": [
+        1
+      ],
+      "category": "followUp",
+      "explanation": "You should follow up with your GP if your child's symptoms are not getting better after 3 days. A barking cough is a symptom of croup, and symptoms can be worse at night, but these alone are not reasons to contact your GP unless they are not improving after 3 days.",
+      "weight": 85
+    }
+  ],
+  "sources": {
+    "simpleExplanation": [
+      "2-year-old female presented overnight with barking cough, hoarse voice and inspiratory stridor at rest.",
+      "Diagnosed with moderate viral croup.",
+      "Given oral dexamethasone 0.15 mg/kg as a single dose at 02:10.",
+      "Stridor at rest resolved within 2 hours; observed for 4 hours post-dose with no recurrence."
+    ],
+    "whatToDo": [
+      "Keep the child calm, as crying can worsen symptoms.",
+      "Paracetamol may be given for discomfort as per packet instructions for weight."
+    ],
+    "whatNotToDo": [
+      "No further steroid doses required.",
+      "Steam or humidified air is not recommended as it has not been shown to help and carries a burn risk."
+    ],
+    "redFlags": [
+      "Return immediately if stridor (noisy high-pitched breathing) occurs while resting",
+      "the child is working hard to breathe",
+      "is pale, blue, drooling or unable to swallow",
+      "or is very drowsy or agitated."
+    ],
+    "medications": [
+      [
+        "Given oral dexamethasone 0.15 mg/kg as a single dose at 02:10.",
+        "No further steroid doses required."
+      ],
+      [
+        "Paracetamol may be given for discomfort as per packet instructions for weight."
+      ]
+    ],
+    "followUp": [
+      "Follow-up with GP if symptoms are not improving after 3 days."
+    ],
+    "expectedCourse": [
+      "Symptoms are usually worse at night and typically improve over 2-3 days."
+    ]
+  }
+}

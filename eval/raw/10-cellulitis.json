@@ -1,0 +1,54 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child has a skin infection (cellulitis) on his right lower leg that started from an infected insect bite. He had 24 hours of antibiotics through a drip and got better: the redness is shrinking and he has had no fever for 18 hours. He has now changed to antibiotics by mouth.",
+  "whatToDo": [
+    "Give the antibiotic (cefalexin) 3 times a day for 4 more days.",
+    "The edge of the redness has been marked with pen. Check it twice a day.",
+    "Keep his leg raised when he is sitting.",
+    "He can shower as normal.",
+    "Keep his fingernails short and try to stop him scratching."
+  ],
+  "whatNotToDo": [],
+  "redFlags": [
+    "The redness spreads past the pen line.",
+    "He has a new fever.",
+    "Red streaks spread up his leg.",
+    "The area becomes very painful or blisters.",
+    "He can't take the antibiotic."
+  ],
+  "medications": [
+    { "name": "Cefalexin", "dose": "700 mg by mouth", "timing": "Three times a day for 4 more days", "notes": "This completes 5 days of antibiotics in total." },
+    { "name": "Paracetamol", "dose": "15 mg/kg", "timing": "Every 6 hours if needed for pain or fever" }
+  ],
+  "followUp": ["See your GP in 48 hours to check the leg is getting better."],
+  "expectedCourse": "The discharge summary does not specify what to expect over the next few days.",
+  "quizQuestions": [
+    { "id": "q1", "question": "Which of these mean he needs to be seen?", "options": ["Redness spreads past the pen line", "Red streaks going up his leg", "The redness is getting smaller", "A new fever"], "correctOptionIndexes": [0, 1, 3], "category": "redFlag", "explanation": "Spreading redness, red streaks up the leg, and a new fever all mean coming back. Shrinking redness means it's working.", "weight": 40 },
+    { "id": "q2", "question": "How often should he take cefalexin?", "options": ["Three times a day", "Once a day", "Only if the leg hurts"], "correctOptionIndexes": [0], "category": "medication", "explanation": "Cefalexin is three times a day for 4 more days.", "weight": 30 },
+    { "id": "q3", "question": "How often should you check the pen line?", "options": ["Twice a day", "Once a week"], "correctOptionIndexes": [0], "category": "care", "explanation": "Check the marked edge twice a day.", "weight": 20 }
+  ],
+  "sources": {
+    "simpleExplanation": ["cellulitis of the right lower leg arising from an infected insect bite", "Received 24 hours of IV cefazolin with good response", "afebrile for 18 hours", "Switched to oral antibiotics"],
+    "whatToDo": [
+      ["Cefalexin 33 mg/kg/dose (700 mg) orally three times a day to complete 5 days total (4 more days)"],
+      ["The edge of the redness has been marked with pen. Check it twice a day"],
+      ["Keep the leg raised when sitting"],
+      ["He can shower normally"],
+      ["Keep his fingernails short and discourage scratching"]
+    ],
+    "whatNotToDo": [],
+    "redFlags": [
+      ["redness spreads past the pen line"],
+      ["new fever"],
+      ["red streaks spreading up the leg"],
+      ["the area becomes very painful or blisters"],
+      ["he is unable to take the antibiotic"]
+    ],
+    "medications": [
+      ["Cefalexin 33 mg/kg/dose (700 mg) orally three times a day to complete 5 days total (4 more days)"],
+      ["Paracetamol 15 mg/kg every 6 hours if needed for pain or fever"]
+    ],
+    "followUp": [["GP review in 48 hours to check the leg is improving"]],
+    "expectedCourse": []
+  }
+}

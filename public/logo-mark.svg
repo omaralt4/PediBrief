@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="318 292 392 306" role="img" aria-label="PediBrief">
+  <!-- Redrawn from PediBrief_logo.png: a parent holding a baby beside a discharge sheet -->
+  <!-- The sheet, with a folded corner -->
+  <path d="M530 335 H648 L697 384 V545 a17 17 0 0 1 -17 17 H530 Z" fill="#2F7C75"/>
+  <path d="M652 338 V364 a16 16 0 0 0 16 16 H694" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#fff" stroke-width="12" stroke-linecap="round">
+    <line x1="558" y1="414" x2="656" y2="414"/>
+    <line x1="558" y1="447" x2="656" y2="447"/>
+    <line x1="558" y1="480" x2="656" y2="480"/>
+  </g>
+
+  <!-- The parent: white outline separates them from the sheet -->
+  <g fill="#2F7C75" stroke="#fff" stroke-width="12" paint-order="stroke" stroke-linejoin="round">
+    <circle cx="468" cy="357" r="56"/>
+    <path d="M342 590 C322 540 322 455 352 425 C380 398 425 405 445 440 C458 465 462 500 470 520 C485 540 515 548 545 538 L568 533 C582 531 586 546 574 554 C545 580 490 592 440 590 Z"/>
+  </g>
+  <!-- The warm edge on the parent's back -->
+  <path d="M342 590 C322 540 322 455 352 425 C360 417 370 411 382 408 C360 425 344 455 341 500 C339 540 343 572 354 590 Z" fill="#F2A541"/>
+  <!-- Inner arm line -->
+  <path d="M372 500 C388 545 425 568 475 578" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- The baby, cradled -->
+  <g fill="#2F7C75" stroke="#fff" stroke-width="8" paint-order="stroke" stroke-linejoin="round">
+    <path d="M486 522 C496 510 516 506 532 512 C548 518 552 534 544 544 C536 552 516 552 500 546 C490 542 482 532 486 522 Z"/>
+    <circle cx="521" cy="487" r="17"/>
+  </g>
+</svg>

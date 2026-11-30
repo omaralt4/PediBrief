@@ -1,0 +1,40 @@
+{
+  "_note": "Demo data: Vietnamese translation of sample-result.json, written by hand (Claude) for ?demo mode. Live use calls translateSummary() instead.",
+  "simpleExplanation": "Con của bạn, 5 tuổi, đã nhập viện vì bị nôn và đi ngoài phân lỏng nhiều lần, bắt đầu từ ngày trước khi đến bệnh viện. Mẹ của bé cho biết bé uống ít hơn bình thường và ít tã ướt hơn. Khi đến nơi, bé bị mất nước nhẹ nhưng vẫn tỉnh táo. Bé được truyền dịch qua tĩnh mạch để bù nước và được theo dõi để chắc chắn bé đi tiểu đủ và đang khỏe dần lên. Bé hết nôn sau vài giờ, và đến sáng hôm sau bé bắt đầu uống được từng chút một. Khi xuất viện, bé đã hoạt bát, uống đủ nước và giữ được nước mà không cần truyền dịch nữa.",
+  "whatToDo": [
+    "Tiếp tục cho bé uống dung dịch bù nước (oresol) ở nhà khi cần, nhất là khi bé đi ngoài phân lỏng nhiều hơn.",
+    "Cho bé uống paracetamol khi bé khó chịu hoặc bị sốt. Liều là 15 mg cho mỗi kilôgam cân nặng của bé, mỗi 6 giờ khi cần.",
+    "Cho bé ăn các bữa nhỏ hơn và chia làm nhiều lần, vì bé sẽ dễ ăn hơn."
+  ],
+  "whatNotToDo": [
+    "Không cho bé uống nước trái cây, nước ngọt có ga hoặc đồ uống có đường trong vài ngày tới, vì chúng có thể làm tiêu chảy nặng hơn.",
+    "Tránh các bữa ăn nặng hoặc nhiều dầu mỡ trong những ngày đầu.",
+    "Không dùng thuốc cầm tiêu chảy trừ khi bác sĩ hoặc y tá dặn cụ thể."
+  ],
+  "redFlags": [
+    "Nếu bé bắt đầu nôn lại và không uống được gì.",
+    "Nếu phân của bé có máu.",
+    "Nếu bé đi tiểu ít hơn.",
+    "Nếu bé trông buồn ngủ hoặc yếu ớt bất thường."
+  ],
+  "medications": [
+    { "name": "Paracetamol", "dose": "15 mg/kg", "timing": "mỗi 6 giờ khi cần", "notes": "khi bé khó chịu hoặc bị sốt" }
+  ],
+  "followUp": [
+    "Đưa bé đi khám lại bác sĩ gia đình (GP) sau 2-3 ngày.",
+    "Hoặc sớm hơn nếu các triệu chứng nặng hơn hoặc có điều gì mới khiến bạn lo lắng."
+  ],
+  "expectedCourse": "Bé vẫn có thể đi ngoài phân lỏng thêm trong 2-3 ngày tới, đây là điều bình thường khi hệ tiêu hóa của bé đang hồi phục. Bé có thể ăn ngon miệng trở lại từ từ, và đôi lúc có thể bị đau bụng nhẹ hoặc hơi mệt. Tuy nhiên, việc uống nước và mức độ hoạt động của bé sẽ dần dần tốt lên.",
+  "labels": {
+    "title": "Hướng dẫn chăm sóc con bạn",
+    "er": "Khi nào cần quay lại phòng cấp cứu?",
+    "erLead": "Đưa bé đi ngay nếu bé có bất kỳ dấu hiệu nào sau đây:",
+    "happened": "Chuyện gì đã xảy ra",
+    "medicines": "Cho uống thuốc gì, và khi nào?",
+    "when": "Khi nào",
+    "care": "Chăm sóc bé tại nhà",
+    "avoid": "Những điều cần tránh",
+    "followUp": "Lịch hẹn và tái khám",
+    "expected": "Điều gì là bình thường trong vài ngày tới"
+  }
+}

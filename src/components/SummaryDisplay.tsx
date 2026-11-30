@@ -1,18 +1,27 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { 
-  FileText, 
-  AlertTriangle, 
-  Pill, 
-  Calendar, 
-  Clock, 
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Check,
   ChevronRight,
-  CheckCircle,
-  XCircle,
+  Copy,
   Eye,
-  EyeOff
+  EyeOff,
+  FileSearch,
+  Languages,
+  Link2,
+  Loader2,
+  Pill,
+  Printer,
+  Scissors,
+  Square,
+  Volume2,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { traceStats, type SummaryTraces, type Trace } from "@/lib/trace";
+import { translateSummary, type TranslatableSummary } from "@/services/gemini";
+import { encodeSheet } from "@/lib/share";
 
 export interface PediatricSummary {
   simpleExplanation: string;
@@ -43,267 +52,676 @@ export interface PediatricSummary {
   }>;
   // Extracted transcript from PDF/image upload (for user verification)
   extractedTranscript?: string;
+  // Where each line came from in the original note (see lib/trace.ts)
+  traces?: SummaryTraces;
+  // Set when a clinician reviewed the sheet and handed it over with a link
+  reviewedByClinician?: boolean;
 }
+
+export type SheetMode = "parent" | "clinician" | "family-link";
+
+// Hand-written demo translations of the sample sheet (src/demo/sample-<code>.json), used only with ?demo
+const demoTranslations = import.meta.glob("../demo/sample-*.json", { import: "default" });
 
 interface SummaryDisplayProps {
   summary: PediatricSummary;
+  mode: SheetMode;
   onStartQuiz: () => void;
+  /** Clinician mode: removing a line updates the sheet */
+  onSummaryChange?: (summary: PediatricSummary) => void;
 }
 
-export function SummaryDisplay({ summary, onStartQuiz }: SummaryDisplayProps) {
+type ListKey = "redFlags" | "medications" | "whatToDo" | "whatNotToDo" | "followUp";
+
+const LANGUAGES = [
+  { code: "en", label: "English", prompt: "English", speech: "en-AU" },
+  { code: "zh", label: "简体中文 · Mandarin", prompt: "Simplified Chinese (Mandarin)", speech: "zh-CN" },
+  { code: "ar", label: "العربية · Arabic", prompt: "Arabic", speech: "ar", rtl: true },
+  { code: "vi", label: "Tiếng Việt · Vietnamese", prompt: "Vietnamese", speech: "vi-VN" },
+  { code: "pa", label: "ਪੰਜਾਬੀ · Punjabi", prompt: "Punjabi (Gurmukhi script)", speech: "pa-IN" },
+  { code: "el", label: "Ελληνικά · Greek", prompt: "Greek", speech: "el-GR" },
+] as const;
+
+const LABELS = {
+  title: "Your child's care instructions",
+  er: "When do we go back to emergency?",
+  erLead: "Go right away if your child has any of these:",
+  happened: "What happened",
+  medicines: "What do I give, and when?",
+  when: "When",
+  care: "Caring for your child at home",
+  avoid: "What to avoid",
+  followUp: "Appointments and follow-up",
+  expected: "What's normal over the next few days",
+};
+
+function AskDoctor({ about }: { about: string }) {
+  return <p className="text-muted-foreground">The note didn't cover this. Ask your child's doctor about {about}.</p>;
+}
+
+/** The small chip after each line that opens the hospital's original sentence */
+function SourceChip({ trace, open, onToggle, controls }: { trace?: Trace; open: boolean; onToggle: () => void; controls: string }) {
+  if (!trace) return null;
+  const missing = trace.status === "missing";
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controls}
+      className={`no-print ml-1 inline-flex items-center gap-1 align-middle rounded-full px-2 py-0.5 text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        missing
+          ? "border-warning/60 text-warning hover:bg-warning/10"
+          : "border-primary/40 text-primary hover:bg-teal-light"
+      }`}
+    >
+      {missing ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : <FileSearch className="w-3 h-3" aria-hidden="true" />}
+      {missing ? "Not in your note" : "Source"}
+    </button>
+  );
+}
+
+/** Marks just the quoted words inside the hospital's sentence; the whole sentence if they can't be placed */
+function HighlightedExcerpt({ excerpt, quote }: { excerpt: string; quote?: string }) {
+  const at = quote ? excerpt.toLowerCase().indexOf(quote.trim().toLowerCase()) : -1;
+  if (!quote || at === -1) return <mark className="marker">{excerpt}</mark>;
+  const end = at + quote.trim().length;
+  return (
+    <>
+      {excerpt.slice(0, at)}
+      <mark className="marker">{excerpt.slice(at, end)}</mark>
+      {excerpt.slice(end)}
+    </>
+  );
+}
+
+function SourceExcerpt({ id, trace }: { id: string; trace: Trace }) {
+  if (trace.status === "missing") {
+    return (
+      <div id={id} className="mt-2 rounded-md border-l-4 border-warning bg-secondary px-3 py-2 text-sm text-foreground">
+        PediBrief couldn't find this in the hospital's note. Check it with your child's doctor before relying on it.
+      </div>
+    );
+  }
+  return (
+    <div id={id} className="mt-2 rounded-md border-l-4 border-primary bg-secondary px-3 py-2">
+      <p className="text-xs font-semibold text-muted-foreground mb-1">
+        {trace.status === "close" ? "Closest sentence in the hospital's note" : "The hospital's note says"}
+      </p>
+      <p className="font-mono text-[0.8125rem] leading-relaxed text-foreground">
+        <HighlightedExcerpt excerpt={trace.excerpt ?? ""} quote={trace.quote} />
+      </p>
+    </div>
+  );
+}
+
+interface LineProps {
+  id: string;
+  text: string;
+  english?: string;
+  rtl?: boolean;
+  trace?: Trace;
+  mode: SheetMode;
+  checked: boolean;
+  onCheck: () => void;
+  onRemove: () => void;
+  className?: string;
+}
+
+/** One line of the sheet: the text, its source, and (for clinicians) check and remove */
+function Line({ id, text, english, rtl, trace, mode, checked, onCheck, onRemove, className = "" }: LineProps) {
+  const [open, setOpen] = useState(false);
+  const missing = trace?.status === "missing";
+  const excerptId = `${id}-source`;
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className="flex items-start gap-3">
+        {mode === "clinician" && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={checked}
+            aria-label={`Checked: ${text}`}
+            onClick={onCheck}
+            className={`no-print mt-1 w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              checked ? "bg-primary border-primary" : missing ? "border-warning" : "border-muted-foreground"
+            }`}
+          >
+            {checked && <Check className="w-3.5 h-3.5 text-primary-foreground" strokeWidth={3} />}
+          </button>
+        )}
+        <div className="min-w-0 flex-1">
+          <span dir={rtl ? "rtl" : undefined} className={missing ? "underline decoration-warning decoration-dashed underline-offset-4" : ""}>
+            {text}
+          </span>
+          <SourceChip trace={trace} open={open} onToggle={() => setOpen(!open)} controls={excerptId} />
+          {english && <span className="block text-base text-muted-foreground font-normal mt-0.5">{english}</span>}
+          {open && trace && <SourceExcerpt id={excerptId} trace={trace} />}
+        </div>
+        {mode === "clinician" && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove: ${text}`}
+            className="no-print shrink-0 p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-coral-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Section({ id, title, english, children }: { id: string; title: string; english?: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="py-7 border-t border-border">
+      <h3 id={id} className="text-xl md:text-2xl font-bold text-foreground mb-4">
+        {title}
+        {english && <span className="block text-sm font-semibold text-muted-foreground mt-0.5">{english}</span>}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+export function SummaryDisplay({ summary, mode, onStartQuiz, onSummaryChange }: SummaryDisplayProps) {
   const [showTranscript, setShowTranscript] = useState(false);
+  const [lang, setLang] = useState<(typeof LANGUAGES)[number]["code"]>("en");
+  const [showEnglish, setShowEnglish] = useState(true);
+  const [translations, setTranslations] = useState<Record<string, TranslatableSummary>>({});
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState<"all" | "er" | null>(null);
+  const [speechNote, setSpeechNote] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [handoffLink, setHandoffLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const linkRef = useRef<HTMLInputElement>(null);
+
+  const today = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
+  const language = LANGUAGES.find((l) => l.code === lang)!;
+  const rtl = "rtl" in language && language.rtl;
+  const translated = lang !== "en" ? translations[lang] : undefined;
+  const traces = summary.traces;
+  const stats = traces ? traceStats(traces) : null;
+
+  // What's on screen: the translation when there is one, with English kept for the line underneath
+  const view = translated ?? summary;
+  const L = { ...LABELS, ...(translated?.labels ?? {}) } as typeof LABELS;
+  const en = (s: string) => (translated && showEnglish ? s : undefined);
+
+  // Stop reading aloud when leaving the page or switching language
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => {
+    window.speechSynthesis?.cancel();
+    setSpeaking(null);
+  }, [lang]);
+
+  const chooseLanguage = async (code: (typeof LANGUAGES)[number]["code"]) => {
+    setLang(code);
+    setTranslateError(null);
+    if (code === "en" || translations[code]) return;
+    const target = LANGUAGES.find((l) => l.code === code)!;
+    setTranslating(true);
+    try {
+      // ?demo mode: use the saved demo translation when there is one, so the pitch works offline
+      const demo = new URLSearchParams(window.location.search).has("demo") ? demoTranslations[`../demo/sample-${code}.json`] : undefined;
+      const result = demo
+        ? await new Promise<TranslatableSummary>((r) => setTimeout(async () => r((await demo()) as TranslatableSummary), 900))
+        : await translateSummary({ ...summary, labels: LABELS }, target.prompt);
+      setTranslations((t) => ({ ...t, [code]: result }));
+    } catch (error) {
+      setTranslateError(
+        `${target.label.split(" · ").pop()} isn't available right now${error instanceof Error ? ` (${error.message})` : ""}. Showing English.`
+      );
+      setLang("en");
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const speak = (part: "all" | "er") => {
+    const synth = window.speechSynthesis;
+    if (!synth) {
+      setSpeechNote("This browser can't read aloud.");
+      return;
+    }
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(null);
+      return;
+    }
+    const er = [L.er, ...(view.redFlags.length ? [L.erLead, ...view.redFlags] : [])];
+    const text = (
+      part === "er"
+        ? er
+        : [
+            ...er,
+            L.happened,
+            view.simpleExplanation,
+            L.medicines,
+            ...view.medications.map((m) => `${m.name}. ${m.dose}. ${m.timing}. ${m.notes ?? ""}`),
+            L.care,
+            ...view.whatToDo,
+            L.avoid,
+            ...view.whatNotToDo,
+            L.followUp,
+            ...view.followUp,
+            L.expected,
+            view.expectedCourse,
+          ]
+    ).join(". ");
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = language.speech;
+    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(language.speech.slice(0, 2)));
+    if (voice) utterance.voice = voice;
+    setSpeechNote(voice || lang === "en" ? null : `This device has no ${language.label.split(" · ").pop()} voice installed, so it may read in the wrong accent or skip words.`);
+    utterance.rate = 0.92;
+    utterance.onend = () => setSpeaking(null);
+    utterance.onerror = () => setSpeaking(null);
+    synth.cancel();
+    synth.speak(utterance);
+    setSpeaking(part);
+  };
+
+  // ----- Clinician review -----
+  const lineKeys = useMemo(() => {
+    const keys: Array<{ key: string; missing: boolean }> = [];
+    (["redFlags", "medications", "whatToDo", "whatNotToDo", "followUp"] as ListKey[]).forEach((k) =>
+      (summary[k] as unknown[]).forEach((_, i) => keys.push({ key: `${k}:${i}`, missing: traces?.[k]?.[i]?.status === "missing" }))
+    );
+    return keys;
+  }, [summary, traces]);
+  const uncheckedUntraced = lineKeys.filter((l) => l.missing && !checked.has(l.key)).length;
+  const checkedCount = lineKeys.filter((l) => checked.has(l.key)).length;
+
+  const toggleCheck = (key: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const removeLine = (k: ListKey, index: number) => {
+    if (!onSummaryChange) return;
+    const drop = <T,>(arr: T[] | undefined) => (arr ?? []).filter((_, i) => i !== index);
+    onSummaryChange({
+      ...summary,
+      [k]: drop(summary[k] as unknown[]),
+      traces: traces ? { ...traces, [k]: drop(traces[k]) } : undefined,
+    });
+    // Re-key checks for the shifted lines in that section
+    setChecked((prev) => {
+      const next = new Set<string>();
+      prev.forEach((key) => {
+        const [section, i] = key.split(":");
+        const n = Number(i);
+        if (section !== k) next.add(key);
+        else if (n < index) next.add(key);
+        else if (n > index) next.add(`${section}:${n - 1}`);
+      });
+      return next;
+    });
+    setHandoffLink(null);
+  };
+
+  const makeHandoff = async () => {
+    const link = await encodeSheet({ ...summary, reviewedByClinician: true });
+    setHandoffLink(link);
+    setCopied(false);
+    setTimeout(() => linkRef.current?.select(), 50);
+  };
+
+  const copyLink = async () => {
+    if (!handoffLink) return;
+    try {
+      await navigator.clipboard.writeText(handoffLink);
+      setCopied(true);
+    } catch {
+      linkRef.current?.select();
+    }
+  };
+
+  const lineProps = (k: ListKey, i: number, text: string, english?: string) => ({
+    id: `${k}-${i}`,
+    text,
+    english,
+    rtl,
+    trace: traces?.[k]?.[i],
+    mode,
+    checked: checked.has(`${k}:${i}`),
+    onCheck: () => toggleCheck(`${k}:${i}`),
+    onRemove: () => removeLine(k, i),
+  });
+
+  const bulletList = (k: "whatToDo" | "whatNotToDo" | "followUp") =>
+    summary[k].length > 0 ? (
+      <ul className="space-y-4">
+        {summary[k].map((item, i) => (
+          <li key={`${k}-${i}-${item.slice(0, 12)}`} className="flex gap-3 text-foreground text-lg leading-relaxed">
+            {mode !== "clinician" && <span aria-hidden="true" className="mt-[0.7rem] w-1.5 h-1.5 shrink-0 rounded-full bg-primary" />}
+            <Line {...lineProps(k, i, view[k][i] ?? item, en(item))} className="flex-1" />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <AskDoctor about={k === "whatToDo" ? "what to do at home" : k === "whatNotToDo" ? "anything to avoid" : "follow-up visits"} />
+    );
 
   return (
-    <section className="py-12 bg-background">
+    <section className="py-6 md:py-8">
       <div className="container px-4">
-        <div className="max-w-4xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 text-success mb-4">
-              <FileText className="w-4 h-4" />
-              <span className="text-sm font-semibold">Summary Generated</span>
+        <div className="max-w-3xl mx-auto">
+          {mode === "clinician" && (
+            <div className="no-print mb-6 rounded-lg border-2 border-primary/40 bg-card p-4 md:p-5">
+              <p className="font-bold text-foreground text-lg mb-1">Review before handing over</p>
+              <p className="text-muted-foreground">
+                Lines PediBrief couldn't trace to the note are underlined in amber. Check or remove each of those before the
+                family gets the sheet. Tap <span className="font-semibold text-primary">Source</span> on any line to see the
+                sentence it came from.
+              </p>
             </div>
-            <h2 className="text-3xl font-bold text-foreground">
-              Your Child's Care Instructions
-            </h2>
-          </div>
-
-          {/* Extracted Transcript Display */}
-          {summary.extractedTranscript && (
-            <Card variant="outline" className="border-2 border-warning/30">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-lg text-warning">
-                    <FileText className="w-5 h-5" />
-                    Extracted Text from Document
-                  </CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowTranscript(!showTranscript)}
-                    className="flex items-center gap-2"
-                  >
-                    {showTranscript ? (
-                      <>
-                        <EyeOff className="w-4 h-4" />
-                        Hide
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-4 h-4" />
-                        Show
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Please review the extracted text below to verify it was read correctly from your document. 
-                  If anything looks incorrect, please use the text input option instead.
-                </p>
-              </CardHeader>
-              {showTranscript && (
-                <CardContent>
-                  <div className="p-4 rounded-lg bg-secondary border border-border max-h-[400px] overflow-y-auto">
-                    <pre className="whitespace-pre-wrap text-sm text-foreground font-mono">
-                      {summary.extractedTranscript}
-                    </pre>
-                  </div>
-                </CardContent>
-              )}
-            </Card>
           )}
 
-          {/* Simple Explanation */}
-          <Card variant="gradient" className="border-2 border-primary/20">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <FileText className="w-5 h-5 text-primary" />
-                What Happened
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-foreground leading-relaxed text-lg">
-                {summary.simpleExplanation}
+          {summary.extractedTranscript && mode !== "family-link" && (
+            <div className="no-print mb-6 p-4 rounded-lg border-2 border-warning/40 bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-semibold text-foreground">Check that we read your document correctly</p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowTranscript(!showTranscript)}
+                  aria-expanded={showTranscript}
+                  aria-controls="extracted-transcript"
+                >
+                  {showTranscript ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  {showTranscript ? "Hide the text" : "Show the text"}
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground mt-1">
+                This is the text we pulled from your upload. If parts are wrong or missing, go back and paste the text instead.
               </p>
-            </CardContent>
-          </Card>
-
-          {/* Red Flags - Most Important */}
-          <Card variant="coral" className="border-2 border-destructive/30">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg text-destructive">
-                <AlertTriangle className="w-5 h-5" />
-                ⚠️ Return to ER Immediately If...
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {summary.redFlags.length > 0 ? (
-                <ul className="space-y-3">
-                  {summary.redFlags.map((flag, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <div className="w-6 h-6 rounded-full bg-destructive/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
-                      </div>
-                      <span className="text-foreground font-medium">{flag}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground italic">
-                  You should ask your physician about when to return to the ER.
-                </p>
+              {showTranscript && (
+                <pre
+                  id="extracted-transcript"
+                  className="mt-4 p-4 rounded-md bg-secondary border border-border max-h-[400px] overflow-y-auto whitespace-pre-wrap text-sm text-foreground font-mono"
+                >
+                  {summary.extractedTranscript}
+                </pre>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
-          {/* What To Do / Not Do Grid */}
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* What To Do */}
-            <Card variant="soft">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg text-success">
-                  <CheckCircle className="w-5 h-5" />
-                  What To Do
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {summary.whatToDo.length > 0 ? (
-                  <ul className="space-y-3">
-                    {summary.whatToDo.map((item, index) => (
-                      <li key={index} className="flex items-start gap-3">
-                        <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
-                        <span className="text-foreground">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground italic">
-                    You should ask your physician about what to do.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+          {/* The care sheet: one printable page */}
+          <article className="paper px-5 py-6 sm:px-8 md:px-12 md:py-10" aria-labelledby="sheet-title" lang={lang === "en" ? "en-AU" : lang}>
+            <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-4 mb-6 border-b-2 border-foreground">
+              <p className="font-bold text-primary">PediBrief care sheet</p>
+              <p className="text-sm text-muted-foreground tabular-nums">{today}</p>
+            </header>
 
-            {/* What Not To Do */}
-            <Card variant="outline" className="border-destructive/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg text-muted-foreground">
-                  <XCircle className="w-5 h-5" />
-                  What To Avoid
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {summary.whatNotToDo.length > 0 ? (
-                  <ul className="space-y-3">
-                    {summary.whatNotToDo.map((item, index) => (
-                      <li key={index} className="flex items-start gap-3">
-                        <XCircle className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                        <span className="text-foreground">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground italic">
-                    You should ask your physician about what to avoid.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Medications */}
-          <Card variant="elevated">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Pill className="w-5 h-5 text-primary" />
-                Medications
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {summary.medications.length > 0 ? (
-                <div className="space-y-4">
-                  {summary.medications.map((med, index) => (
-                    <div 
-                      key={index} 
-                      className="p-4 rounded-xl bg-secondary border border-border"
-                    >
-                      <div className="flex flex-wrap items-center gap-4 mb-2">
-                        <span className="font-bold text-foreground text-lg">{med.name}</span>
-                        <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
-                          {med.dose}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <Clock className="w-4 h-4" />
-                        <span>{med.timing}</span>
-                      </div>
-                      {med.notes && (
-                        <p className="text-sm text-muted-foreground mt-2 italic">
-                          Note: {med.notes}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted-foreground italic">
-                  You should ask your physician about medications.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Follow-up */}
-          <Card variant="elevated">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Calendar className="w-5 h-5 text-primary" />
-                Follow-Up Tasks
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {summary.followUp.length > 0 ? (
-                <ul className="space-y-3">
-                  {summary.followUp.map((item, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <ChevronRight className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                      <span className="text-foreground">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground italic">
-                  You should ask your physician about follow-up tasks.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Expected Course */}
-          <Card variant="gradient">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Clock className="w-5 h-5 text-primary" />
-                What to Expect Over the Next 24-72 Hours
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-foreground leading-relaxed">
-                {summary.expectedCourse}
+            {summary.reviewedByClinician && (
+              <p className="mb-5 inline-flex items-center gap-2 rounded-md bg-teal-light px-3 py-1.5 font-semibold text-primary">
+                <BadgeCheck className="w-5 h-5" aria-hidden="true" />
+                Checked by your child's care team before you left
               </p>
-            </CardContent>
-          </Card>
+            )}
 
-          {/* CTA to Quiz */}
-          <div className="text-center pt-8">
-            <p className="text-muted-foreground mb-4">
-              Ready to confirm you understood the key points?
+            <h2 id="sheet-title" className="text-3xl md:text-4xl font-bold text-foreground leading-tight mb-2">
+              {L.title}
+            </h2>
+            <p className="text-muted-foreground mb-5 max-w-xl">
+              Rewritten from the hospital's note. If anything here doesn't match what the hospital told you, go with the
+              hospital and call your child's doctor.
             </p>
-            <Button variant="hero" size="xl" onClick={onStartQuiz}>
-              <CheckCircle className="w-5 h-5 mr-2" />
-              Take Understanding Quiz
-            </Button>
-          </div>
+
+            {stats && stats.total > 0 && (
+              <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                  <FileSearch className="w-4 h-4" aria-hidden="true" />
+                  {stats.found + stats.close} of {stats.total} lines found in the hospital's note
+                </span>
+                {stats.missing > 0 && (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-warning">
+                    <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                    {stats.missing} to check with your doctor
+                  </span>
+                )}
+              </p>
+            )}
+
+            {/* Language and read-aloud */}
+            <div className="no-print mb-8 flex flex-wrap items-end gap-3 rounded-lg bg-secondary p-3">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="sheet-language" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <Languages className="w-4 h-4" aria-hidden="true" />
+                  Language
+                </label>
+                <select
+                  id="sheet-language"
+                  value={lang}
+                  onChange={(e) => chooseLanguage(e.target.value as typeof lang)}
+                  disabled={translating}
+                  className="h-11 rounded-md border-2 border-input bg-background px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {translated && (
+                <label className="flex items-center gap-2 h-11 text-sm text-foreground cursor-pointer">
+                  <input type="checkbox" checked={showEnglish} onChange={(e) => setShowEnglish(e.target.checked)} className="w-4 h-4" />
+                  English underneath
+                </label>
+              )}
+              <Button variant="outline" onClick={() => speak("all")} className="h-11" aria-pressed={speaking === "all"}>
+                {speaking === "all" ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+                {speaking === "all" ? "Stop" : "Read aloud"}
+              </Button>
+              <Button variant="ghost" onClick={() => window.print()} className="h-11 ml-auto">
+                <Printer aria-hidden="true" />
+                Print
+              </Button>
+              <div aria-live="polite" className="basis-full text-sm">
+                {translating && (
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    Translating the sheet…
+                  </span>
+                )}
+                {translateError && <span className="text-destructive">{translateError}</span>}
+                {translated && !translating && (
+                  <span className="text-muted-foreground">
+                    Machine translation. Medicine names and doses are kept exactly as the hospital wrote them.
+                  </span>
+                )}
+                {speechNote && <span className="block text-muted-foreground">{speechNote}</span>}
+              </div>
+            </div>
+
+            {/* The tear-off strip: the one loud part of the sheet */}
+            <section aria-labelledby="er-heading" className="-mx-5 sm:-mx-8 md:-mx-12 mb-2">
+              <div className="tear-line relative">
+                <span className="absolute -top-3 left-5 sm:left-8 md:left-12 bg-card pr-2 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                  <Scissors className="w-4 h-4" aria-hidden="true" />
+                  Cut out and keep by the phone
+                </span>
+              </div>
+              <div className="bg-coral-light px-5 sm:px-8 md:px-12 py-6 md:py-7 border-l-[6px] border-destructive">
+                <div className="flex items-start justify-between gap-3 mb-4">
+                  <h3 id="er-heading" className="flex items-start gap-2 text-2xl md:text-3xl font-bold text-destructive leading-tight">
+                    <AlertTriangle className="w-7 h-7 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      {translated ? (
+                        <mark className="marker text-destructive">{L.er}</mark>
+                      ) : (
+                        <>
+                          When do we <mark className="marker text-destructive">go back to emergency</mark>?
+                        </>
+                      )}
+                      {translated && showEnglish && <span className="block text-sm font-semibold text-foreground/70 mt-1">{LABELS.er}</span>}
+                    </span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => speak("er")}
+                    aria-label={speaking === "er" ? "Stop reading" : "Read the emergency signs aloud"}
+                    className="no-print shrink-0 w-11 h-11 rounded-full border-2 border-destructive/40 text-destructive flex items-center justify-center hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {speaking === "er" ? <Square className="w-4 h-4" aria-hidden="true" /> : <Volume2 className="w-5 h-5" aria-hidden="true" />}
+                  </button>
+                </div>
+                {summary.redFlags.length > 0 ? (
+                  <>
+                    <p className="text-foreground mb-3">{L.erLead}</p>
+                    <ul className="grid gap-3">
+                      {summary.redFlags.map((flag, i) => (
+                        <li key={`rf-${i}-${flag.slice(0, 12)}`} className="flex items-start gap-3 text-foreground text-lg font-semibold leading-snug">
+                          {mode !== "clinician" && (
+                            <span aria-hidden="true" className="mt-1 w-5 h-5 shrink-0 rounded-[3px] border-2 border-destructive bg-card" />
+                          )}
+                          <Line {...lineProps("redFlags", i, view.redFlags[i] ?? flag, en(flag))} className="flex-1" />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <AskDoctor about="which signs mean you should go back to emergency" />
+                )}
+              </div>
+              <div className="tear-line" />
+            </section>
+
+            <Section id="what-happened" title={L.happened} english={translated && showEnglish ? LABELS.happened : undefined}>
+              <div className="text-foreground text-lg leading-relaxed">
+                <Line
+                  id="what-happened-line"
+                  text={view.simpleExplanation}
+                  english={en(summary.simpleExplanation)}
+                  rtl={rtl}
+                  trace={traces?.simpleExplanation}
+                  mode={mode === "clinician" ? "parent" : mode}
+                  checked={false}
+                  onCheck={() => {}}
+                  onRemove={() => {}}
+                />
+              </div>
+            </Section>
+
+            <Section id="medicines" title={L.medicines} english={translated && showEnglish ? LABELS.medicines : undefined}>
+              {summary.medications.length > 0 ? (
+                <ul className="grid gap-4 sm:grid-cols-2">
+                  {summary.medications.map((med, i) => {
+                    const t = view.medications[i] ?? med;
+                    return (
+                      // Styled like a pharmacy label: name, dose, and when, in that order
+                      <li key={`med-${i}-${med.name}`} className="rounded-md border-2 border-foreground/80 overflow-hidden flex flex-col">
+                        <div className="bg-foreground text-background px-4 py-1.5 flex items-center gap-2 text-sm font-semibold">
+                          <Pill className="w-4 h-4" aria-hidden="true" />
+                          <span className="sr-only">Medicine: </span>
+                          <span className="truncate">{med.name}</span>
+                        </div>
+                        <div className="px-4 py-3 flex-1">
+                          <Line
+                            {...lineProps("medications", i, t.dose, translated && showEnglish && t.dose !== med.dose ? med.dose : undefined)}
+                            className="text-xl font-bold text-foreground leading-snug mb-2"
+                          />
+                          <p className="text-foreground" dir={rtl ? "rtl" : undefined}>
+                            <span className="font-semibold">{L.when}: </span>
+                            {t.timing}
+                          </p>
+                          {translated && showEnglish && <p className="text-muted-foreground">{med.timing}</p>}
+                          {t.notes && <p className="text-muted-foreground mt-2 text-sm" dir={rtl ? "rtl" : undefined}>{t.notes}</p>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <AskDoctor about="any medicines your child needs" />
+              )}
+            </Section>
+
+            <Section id="care-at-home" title={L.care} english={translated && showEnglish ? LABELS.care : undefined}>
+              {bulletList("whatToDo")}
+            </Section>
+
+            <Section id="avoid" title={L.avoid} english={translated && showEnglish ? LABELS.avoid : undefined}>
+              {bulletList("whatNotToDo")}
+            </Section>
+
+            <Section id="follow-up" title={L.followUp} english={translated && showEnglish ? LABELS.followUp : undefined}>
+              {bulletList("followUp")}
+            </Section>
+
+            <Section id="expected" title={L.expected} english={translated && showEnglish ? LABELS.expected : undefined}>
+              <div className="text-foreground text-lg leading-relaxed">
+                <Line
+                  id="expected-line"
+                  text={view.expectedCourse}
+                  english={en(summary.expectedCourse)}
+                  rtl={rtl}
+                  trace={traces?.expectedCourse}
+                  mode={mode === "clinician" ? "parent" : mode}
+                  checked={false}
+                  onCheck={() => {}}
+                  onRemove={() => {}}
+                />
+              </div>
+            </Section>
+          </article>
+
+          {mode === "clinician" ? (
+            <div className="no-print mt-8 paper p-5 md:p-6">
+              <h3 className="text-xl font-bold text-foreground mb-1">Hand to the family</h3>
+              <p className="text-muted-foreground mb-4">
+                {checkedCount} of {lineKeys.length} lines checked.{" "}
+                {uncheckedUntraced > 0
+                  ? `${uncheckedUntraced} untraced ${uncheckedUntraced === 1 ? "line still needs" : "lines still need"} checking or removing.`
+                  : "Every untraced line is checked or removed."}
+              </p>
+              <Button variant="hero" size="xl" onClick={makeHandoff} disabled={uncheckedUntraced > 0} className="w-full sm:w-auto">
+                <Link2 aria-hidden="true" />
+                Make the family's link
+              </Button>
+              {handoffLink && (
+                <div className="mt-5">
+                  <label htmlFor="handoff-link" className="text-sm font-semibold text-foreground">
+                    Text or email this link to the family. The sheet lives inside the link itself; PediBrief doesn't store it.
+                  </label>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      ref={linkRef}
+                      id="handoff-link"
+                      readOnly
+                      value={handoffLink}
+                      className="h-11 flex-1 min-w-0 rounded-md border-2 border-input bg-background px-3 font-mono text-sm text-foreground"
+                    />
+                    <Button variant="outline" onClick={copyLink} className="h-11 shrink-0">
+                      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                      {copied ? "Copied" : "Copy"}
+                    </Button>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground tabular-nums">{handoffLink.length.toLocaleString()} characters</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="no-print mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-foreground">
+                <span className="font-bold">Next: say it back.</span>{" "}
+                <span className="text-muted-foreground">A few questions to check the important parts stuck.</span>
+              </p>
+              <Button variant="hero" size="xl" onClick={onStartQuiz} className="shrink-0">
+                Start the teach-back
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </section>

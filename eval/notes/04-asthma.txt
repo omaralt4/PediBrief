@@ -1,0 +1,16 @@
+SYNTHETIC TEST NOTE (not a real patient)
+
+Discharge Summary - Acute Asthma
+
+8-year-old boy with known asthma admitted with a moderate exacerbation triggered by a viral URTI. Treated with salbutamol via spacer, initially 12 puffs every 20 minutes for the first hour, then weaned. Oral prednisolone 1 mg/kg (40 mg) given daily, day 1 of 3 completed in hospital. Stable on salbutamol 6 puffs every 4 hours for 12 hours prior to discharge.
+
+Medications on discharge
+- Salbutamol 100 microgram inhaler via spacer: 6 puffs every 3-4 hours for the next 24 hours, then reduce to 6 puffs as needed.
+- Prednisolone 40 mg orally once daily in the morning for 2 more days (total 3 days).
+- Continue preventer: fluticasone 125 microgram 2 puffs twice daily via spacer. Do not stop this when well.
+
+Asthma action plan reviewed with family and a written copy provided. Spacer technique checked.
+
+Return to the emergency department or call an ambulance if salbutamol is needed more often than every 3 hours, if he is too breathless to talk or eat, if lips look blue, or if he is getting worse despite treatment.
+
+Follow-up: GP review within 1 week to review the asthma action plan and preventer use.

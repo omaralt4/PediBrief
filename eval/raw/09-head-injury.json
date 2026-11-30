@@ -1,0 +1,56 @@
+{
+  "_generatedBy": "claude (by hand, same prompt and schema; Gemini free-tier quota was used up)",
+  "simpleExplanation": "Your child knocked his head when he ran into another player at football. He did not black out. His headache and dizziness have gone, his nerve checks were normal, and he stayed well while he was watched for 4 hours. He did not need a CT scan.",
+  "whatToDo": [
+    "An adult should stay with him for the next 24 hours.",
+    "He should rest from screens and school work for 24-48 hours, then slowly go back to them.",
+    "You can give paracetamol for a headache.",
+    "Follow the step-by-step return-to-sport plan you were given."
+  ],
+  "whatNotToDo": [
+    "Don't give ibuprofen for the first 24 hours.",
+    "No contact sport until he has no symptoms and a doctor says it's OK."
+  ],
+  "redFlags": [
+    "A bad headache, or one that is getting worse.",
+    "He vomits more than once.",
+    "He is unusually drowsy or hard to wake.",
+    "He is confused or acting strangely.",
+    "He has a fit (seizure).",
+    "He has weakness or numbness in his arms or legs.",
+    "Blood or clear fluid comes from his nose or ears."
+  ],
+  "medications": [],
+  "followUp": ["See your GP in 1 week, and again before he goes back to contact sport."],
+  "expectedCourse": "A mild headache, tiredness and trouble concentrating can happen for a few days.",
+  "quizQuestions": [
+    { "id": "q1", "question": "Which of these mean going back to emergency straight away?", "options": ["Vomiting more than once", "Being hard to wake", "Feeling a bit tired", "Blood or clear fluid from his nose or ears"], "correctOptionIndexes": [0, 1, 3], "category": "redFlag", "explanation": "Repeated vomiting, being hard to wake, and fluid from the nose or ears are emergency signs. Some tiredness is expected for a few days.", "weight": 40 },
+    { "id": "q2", "question": "Which pain medicine should he avoid for the first 24 hours?", "options": ["Ibuprofen", "Paracetamol"], "correctOptionIndexes": [0], "category": "medication", "explanation": "Paracetamol can be used for headache; avoid ibuprofen for the first 24 hours.", "weight": 25 },
+    { "id": "q3", "question": "When can he go back to contact sport?", "options": ["Next weekend", "When he has no symptoms and a doctor has cleared him", "After 24 hours"], "correctOptionIndexes": [1], "category": "care", "explanation": "Not until symptom-free and cleared by a doctor, following the return-to-sport plan.", "weight": 25 }
+  ],
+  "sources": {
+    "simpleExplanation": ["sustained a head knock during a football game", "No loss of consciousness", "Normal neurological examination", "No CT scan was indicated"],
+    "whatToDo": [
+      ["An adult should stay with him for the next 24 hours"],
+      ["Rest from screens and school work for 24-48 hours, then gradually return"],
+      ["Paracetamol may be used for headache"],
+      ["follow the graded return-to-sport plan provided"]
+    ],
+    "whatNotToDo": [
+      ["Avoid ibuprofen for the first 24 hours"],
+      ["He must not return to contact sport until symptom-free and cleared by a doctor"]
+    ],
+    "redFlags": [
+      ["a severe or worsening headache"],
+      ["repeated vomiting"],
+      ["unusual drowsiness or is hard to wake"],
+      ["confusion or strange behaviour"],
+      ["a seizure"],
+      ["weakness or numbness in arms or legs"],
+      ["blood or clear fluid from the nose or ears"]
+    ],
+    "medications": [],
+    "followUp": [["GP review in 1 week, and before returning to contact sport"]],
+    "expectedCourse": ["Mild headache, tiredness and poor concentration can occur for a few days"]
+  }
+}
